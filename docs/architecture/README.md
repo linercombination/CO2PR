@@ -62,7 +62,7 @@ I → J 结果、图表、回执和出处 → K 独立评测 ← L 封存真值�
 | K 独立评测 | 07 | ⬜（当前仅 7 个单元测试 + 手工核验） |
 | L 封存真值与人工标注 | 07 | ⬜（尚未建立评测集/标注库） |
 
-> 开发计划（选定技术栈后的模块任务、阶段与验收）：[../development-plan.md](../development-plan.md)。
+> 开发计划（选定技术栈后的模块任务、阶段与验收）：[../development-plan.md](../development-plan.md)；模块复用/二开总表：[../module-reuse-matrix.md](../module-reuse-matrix.md)。
 
 ## 5. 推荐阅读顺序
 
