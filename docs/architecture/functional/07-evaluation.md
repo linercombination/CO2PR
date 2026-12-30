@@ -1,7 +1,7 @@
 # 功能架构 07：独立评测与封存真值
 
 日期：2026-12-31  
-定位：**最终目标方案**（开发集迭代 + 本地封存测试）。当前 v0.1 只有 7 个单元测试与手工 verify，尚无冻结评测集、LangSmith 实验、Ragas 或 sealed runner；已实现与差距见 [../../status.md](../../status.md)。  
+定位：**最终目标方案**（开发集迭代 + 本地封存测试）。  
 关联：[整体架构](../overall.md)、[02 文献解析、存储与证据](02-literature-evidence.md)、[03 Runtime 与会话](03-runtime-session.md)、[05 数值分析](05-numeric-analysis.md)、[06 寻踪、回执与核验](06-provenance-receipts.md)、[08 数据与契约](08-data-and-contracts.md)、[10 RAG 最终方案](10-rag-pipeline.md)、[最终模块实现表](../../implementation/final-module-implementation.md)。
 
 ## 1. 目标与原则
@@ -346,21 +346,7 @@ dev 固定版本 → 运行候选（LangSmith/Ragas/evaluator）
 
 封存结果只用于报告与结论，不回流到提示词、参数或索引；需要改进时以新候选和新 sealed 版本重新评测，并保留全部历史记录。
 
-## 7. 当前状态（v0.1）
-
-当前代码只有 7 个单元测试（导入、解析、检索、范围、引用、篡改检测、LLM 伪造引用回退）与手工 verify 抽查；没有冻结问题集、标注、封存目录、LangSmith 实验、Ragas、自定义 evaluator 或本地 sealed runner；数值评测随数值/运行库尚未实现。详见 [../../status.md](../../status.md)。
-
-| 评测项 | 当前 v0.1 | 目标 |
-| --- | --- | --- |
-| 回归测试 | 7 个单元测试通过 | 保留并补充迁移/解析/检索/Runtime/接口/工件/隔离测试 |
-| 冻结问题集/标注 | 无（仅一次性手工抽查） | 30–50 条；七类覆盖；dev/sealed 分离；manifest 哈希 |
-| LangSmith/Ragas | 无 | dev experiments/trace + Ragas 指标 |
-| 自定义 evaluator | 无 | citation support、abstain、scope、trace、verify、leak、numeric |
-| sealed runner/报告/回执 | 无 | 本地 runner；报告含分母/失败清单；回执 |
-| 数值评测 | 无 | 指标、基线 lift、泄漏检查、compare 正确性 |
-| 隔离与防泄漏 | 部分（本地、只读、SHA） | sealed 运行时不可读；LangSmith 仅 dev；泄漏检查 |
-
-## 8. 验收
+## 7. 验收
 
 1. `evals/dev` 与 `evals/sealed` 合计 30–50 条冻结问题，各自有 manifest，含逐文件 SHA-256、类别分布、标注版本与冻结时间；七类均覆盖，sealed 按论文/主题与 dev 隔离（或显式记录重叠）。
 2. 存在可执行测试证明 Runtime/检索/模型进程无法读取 sealed；sealed 内容不出现在 LangSmith、FTS5/FAISS、prompt、缓存与日志中；`leak_check` 通过。

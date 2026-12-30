@@ -1,7 +1,7 @@
 # 功能架构 01：交互与工作台
 
 日期：2026-12-31  
-最终实现：**Open Notebook 二开前端** + 我们的 **FastAPI** 后端；保留 citation/trace/PDF 服务与 View Artifact 渲染。当前 v0.1 的临时单页 Web 仅作过渡，状态见 [../../status.md](../../status.md)。
+最终实现：**Open Notebook 二开前端** + 我们的 **FastAPI** 后端；保留 citation/trace/PDF 服务与 View Artifact 渲染。
 
 ## 1. 职责边界
 
@@ -44,7 +44,6 @@ flowchart LR
 
 保留现有 CLI（init/import-zotero/add/status/list/ask/trace/verify/serve）或改为调用 FastAPI；不改变数据契约。
 
-兼容说明：v0.1 临时单页服务当前提供 `/api/status`、`GET /api/verify/<id>`、`GET/POST` 之上的旧接口等；FastAPI 迁移时保留只读兼容路由/别名（如 `/api/status` → `/api/health`、`GET /api/verify/<id>`），新的核验/工件重算以本表 POST 契约为准，避免破坏已有工作台与脚本。
 
 ## 4. 交互流程
 
@@ -65,12 +64,7 @@ flowchart LR
 
 ## 6. 安全与边界
 
-- 本地/受控部署；生产使用需加认证/限流；当前原型不暴露公网。
+- 本地/受控部署；如需对外使用需加认证/限流；公开部署不在范围。
 - `/pdf/<sha>` 只按 DB artifact 查找，不接受任意路径；上传校验 PDF/文件类型与大小；前端转义 PDF 文本（不可信数据）。
 - 不把整篇 PDF/评测真值传给模型或 LangSmith；LangSmith trace 只记录必要片段/问题/模型 IO。
 - `data/`、`artifacts/`、`evals/dev`、`evals/sealed`、`evals/runs`、`.env` 不入 Git（`evals/runner/` 代码入库）。
-
-## 7. 状态
-
-- 当前 v0.1：自研单页（文献库/提问/引用/PDF/trace/verify/上传）；CLI；见 [../../status.md](../../status.md)。
-- 最终：Open Notebook fork + ArtifactRenderer + FastAPI；尚未实现。

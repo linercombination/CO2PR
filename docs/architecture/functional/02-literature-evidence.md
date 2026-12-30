@@ -1,7 +1,7 @@
 # 功能架构 02：文献解析、存储与证据
 
 日期：2026-12-31  
-最终实现：Zotero 只读导入 + SI/源表 artifact；**MinerU** 主解析（Poppler 回退）；`parse_units`/`evidence_span`/SQLite 证据链。RAG 检索与问答见 [10-rag-pipeline.md](10-rag-pipeline.md)；当前 v0.1 子集见 [../../status.md](../../status.md)。
+最终实现：Zotero 只读导入 + SI/源表 artifact；**MinerU** 主解析（Poppler 回退）；`parse_units`/`evidence_span`/SQLite 证据链。RAG 检索与问答见 [10-rag-pipeline.md](10-rag-pipeline.md)。
 
 ## 1. 职责
 
@@ -34,7 +34,7 @@ flowchart TD
 
 - Zotero metadata：`zotero.sqlite` 以 `immutable=1` 只读；title/creators/date/publicationTitle/DOI/abstractNote/url/type/tags。
 - 项目台账：`zotero-mapping.csv`（record_id/DOI/title/decision/Zotero item/attachment/路径）、`screening-review.csv`（reason/reading_scope）、`results.jsonl`（预期 `pdf_sha256`）。
-- 146 篇正文已核验（SHA 146/146；594.6 MB）；SI/源表/图可由本机旧仓库或上传导入，role/来源/版本/许可入 artifact/source；**缺失保留 UNKNOWN，不猜 DOI/作者/单位**。
+- 146 篇正文已核验（SHA 146/146；594.6 MB）；SI/源表/图可由本机已有文件或上传导入，role/来源/版本/许可入 artifact/source；**缺失保留 UNKNOWN，不猜 DOI/作者/单位**。
 - 同一 SHA 幂等；同 SHA 多来源/角色写 `artifact_source`/link；版本不同均保留。
 
 ### 3.2 解析
@@ -56,9 +56,9 @@ flowchart TD
 - 源表：role=`source_data`；保留原值/物理行/单位/缺失；可作为 run store 输入（05）；不写入正文索引冒充作者报告值。
 - 图表原图：role=`figure`；索引 caption；数字化另做 `digitized_*` artifact + 人工确认（09）。
 
-## 4. 目标表（完整见 08）
+## 4. 涉及的数据表（完整见 08）
 
-文献路径涉及的核心表（完整 22 表见 [08](08-data-and-contracts.md)）：`meta`、`sources`、`artifacts`、`artifact_source`、`parse_versions`、`parse_units`、`pages`、`chunks`、`chunks_fts`、`chunk_embeddings`、`evidence_span`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`、`tool_calls`、`human_reviews`。当前 v0.1 已有：`meta`、`sources`、`artifacts`、`parse_versions`、`pages`、`chunks`、`chunks_fts`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`（引用经 `chunk_uid` 回查，无独立 `evidence_span`）；缺 `artifact_source`、`parse_units`、`chunk_embeddings`、`evidence_span`、`tool_calls`、`human_reviews` 等。
+文献路径涉及的核心表（完整 22 表见 [08](08-data-and-contracts.md)）：`meta`、`sources`、`artifacts`、`artifact_source`、`parse_versions`、`parse_units`、`pages`、`chunks`、`chunks_fts`、`chunk_embeddings`、`evidence_span`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`、`tool_calls`、`human_reviews`。
 
 ## 5. 与 RAG/Runtime 的关系
 

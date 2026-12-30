@@ -1,8 +1,8 @@
 # 功能架构 10：RAG / 检索问答（最终方案）
 
 日期：2026-12-31  
-性质：**最终目标方案**（终态设计）。当前已实现的 FTS5/证据摘录/引用链是该方案的 lexical 基础，其余模块按本方案直接实现。  
-关联：[02 文献证据](02-literature-evidence.md)、[03 Runtime](03-runtime-session.md)、[09 View Artifact](09-view-artifacts.md)、[module-reuse-matrix](../../implementation/module-reuse-matrix.md)、[当前状态与差距](../../status.md)。
+性质：**最终目标方案**（终态设计）。  
+关联：[02 文献证据](02-literature-evidence.md)、[03 Runtime](03-runtime-session.md)、[09 View Artifact](09-view-artifacts.md)、[module-reuse-matrix](../../implementation/module-reuse-matrix.md)、[验收与风险](../../acceptance.md)。
 
 ## 1. 最终技术栈（RAG 视角）
 
@@ -98,7 +98,3 @@ load_session → plan_query → route
 - **Agent 编排**：LangGraph 显式状态/节点/预算/检查点；多跳/跨篇由子图控制，不让 ReAct 自主循环。
 - **评测隔离**：LangSmith 做 dev/追踪，sealed truth 本地隔离；Ragas + 自定义引用/弃答指标；不会用测试集调参。
 - **不选**：纯向量 RAG（丢精确/页码/数值）、黑盒 RAG 框架当核心（无法保证证据/评测契约）、LLM 直接生成图表数据/计算结果（会幻觉）、把整篇 PDF 传给模型。
-
-## 7. 当前已有基础（作为最终方案的一部分保留）
-
-当前 v0.1 已实现：146 篇正文导入、SQLite+FTS5、证据摘录、可选 DeepSeek、claims/citations/receipts、trace/verify、CLI/Web。最终方案保留其 FTS5 sparse 分支、证据片段精确子串、citation 校验、verify/回执；其余按本文件实现。

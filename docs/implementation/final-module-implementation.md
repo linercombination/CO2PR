@@ -1,8 +1,8 @@
 # 最终模块实现表
 
 日期：2026-12-31  
-状态：**最终目标实现**（选型与方案已定；现有 v0.1 文献证据闭环作为基础保留，按此表实现/替换）。  
-关联：[整体架构](../architecture/overall.md)、[RAG 最终方案](../architecture/functional/10-rag-pipeline.md)、[View Artifact](../architecture/functional/09-view-artifacts.md)、[模块复用/二开总表](module-reuse-matrix.md)、[当前状态与差距](../status.md)、[决策记录](../decisions.md)。
+状态：**最终目标实现**（选型与方案已定）；本表是开发、实现与验收的组件/参数/接口契约。  
+关联：[整体架构](../architecture/overall.md)、[RAG 最终方案](../architecture/functional/10-rag-pipeline.md)、[View Artifact](../architecture/functional/09-view-artifacts.md)、[模块复用/二开总表](module-reuse-matrix.md)、[验收与风险](../acceptance.md)、[决策记录](../decisions.md)。
 
 ## 0. 模块总览
 
@@ -51,7 +51,7 @@ flowchart TB
 | 模块 | 最终实现 | 关键技术/组件 | 数据/接口与输出 |
 | --- | --- | --- | --- |
 | **S01 交互工作台** | 二开 Open Notebook 前端（Next.js/React），只做 UI；后端调用我们的 FastAPI；保留/实现 citation 卡片、页码、原文 PDF 跳页、trace/verify；新增 ArtifactRenderer（chart/table/form/timeline/evidence） | Open Notebook（MIT）；React；Flint `<FlintChart>`；React 表格/JSON Schema 表单；Open Notebook 的 notebook/source/chat UI | 调 `/api/ask`、`/api/session`、`/api/sources`、`/api/trace`、`/api/verify`、`/api/artifacts`、`/api/review`、`/pdf/<sha>`；不持有事实源/RAG 实现 |
-| **S02 后端 API** | FastAPI 统一收口现有 CLI/HTTP 能力 + Open Notebook 接口；Pydantic 请求/响应模型；OpenAPI；错误语义与旧接口兼容 | FastAPI、Uvicorn、Pydantic；可选 SSE/流式（长任务） | `/api/ask {question, scope, mode}` → `{session_id,status,mode,answer,claims,citations,artifacts?,retrieval,note,langsmith_run_id}`；`/api/session`、`/api/trace`、`/api/verify`、`/api/sources`、`/api/source/<id>`、`/api/upload`、`/api/artifacts`、`/api/review`、`/pdf/<sha>` |
+| **S02 后端 API** | FastAPI 统一收口现有 CLI/HTTP 能力 + Open Notebook 接口；Pydantic 请求/响应模型；OpenAPI；错误语义与现有接口兼容 | FastAPI、Uvicorn、Pydantic；可选 SSE/流式（长任务） | `/api/ask {question, scope, mode}` → `{session_id,status,mode,answer,claims,citations,artifacts?,retrieval,note,langsmith_run_id}`；`/api/session`、`/api/trace`、`/api/verify`、`/api/sources`、`/api/source/<id>`、`/api/upload`、`/api/artifacts`、`/api/review`、`/pdf/<sha>` |
 | **S03 Agent Runtime** | LangGraph 编排：`load_session → plan_query → route → literature/numeric/metadata → tool nodes → synthesize/evidence → validate_citations → persist → finalize`；显式 State、预算、工具 allowlist、检查点、human-in-the-loop interrupt；thread_id=session_id | LangGraph（MIT）；`langgraph-checkpoint-sqlite` 独立库；LangSmith tracing；确定性工具节点；模型只在 plan_query/synthesize | State：session_id/thread_id、question、scope、mode、filters、subqueries、evidence_ids、claims、artifacts、budget、trace_id、status；业务状态仍写 `sessions/claims/citations/retrieval_log/receipts` |
 | **S04 文献解析** | MinerU 主解析，Poppler 基线/回退；输出 `parse_units`（section/paragraph/table/table_cell/figure_caption/equation/bbox）；`parse_version` 版本/配置/覆盖率/OCR 标记；覆盖正文、SI、表格/图注/公式与 OCR 页 | MinerU（Apache 2.0+附加条款；独立 Python 3.12 环境/子进程）；Poppler；MinerU 模型/版本入回执 | `parse_versions`、`parse_units`、`pages`、`chunks`；`parser='mineru'`/`poppler`；页/块/单元格/图注锚点；重解析只新增版本 |
 | **S05 文献/元数据导入** | Zotero 只读 metadata + mapping/screening/results 导入 `sources`；正文/SI/源表 artifact 导入（role/版本/许可/来源/回执）；SHA-256 校验；不写 Zotero、不改原件 | Zotero SQLite（immutable 只读）、zotero-cli/MCP；CSV/JSONL 台账；SHA-256 | `sources`（146 篇已入库；title/authors/year/venue/doi/abstract/decision/reason/reading_scope/tags/metadata_source）；`artifacts`（sha256/source_id/filename/role/size/storage_kind/storage_uri/current_parse_id/kind/media_type/version/license/source_ref） |
@@ -99,7 +99,3 @@ flowchart TB
 - **派生可重建**：FTS5、FAISS 向量、pages/chunks（可随 parse_version 重建）。
 - **非事实源**：LangSmith（观测/实验）、LangGraph checkpoint（执行状态）、Open Notebook 前端/其自带库、Flint 渲染结果。
 - **隔离**：评测真值/人工标注只放本地 `evals/sealed`，运行时/检索/模型/LangSmith 数据集不可读；测试集只评不调参。
-
-## 5. 当前状态（v0.1）
-
-当前只实现文献证据闭环：146 篇导入（SHA 146/146）、SQLite + FTS5/BM25、中英别名、证据摘录（离线）/可选 DeepSeek 归纳（claims 校验、失败回退）、trace/verify（重算 SHA + 重读/重抽页）、CLI 与临时单页 Web、7 个单测通过。S01–S13 中除文献路径的 v0.1 子集外均为目标；Open Notebook UI、FastAPI、LangGraph、LangSmith、MinerU/`parse_units`、FAISS/bge-m3/reranker、`evidence_span` 独立表、`science_*`、`output_artifacts`/Flint、sealed 评测尚未实现。逐项差距见 [status.md](../status.md)。

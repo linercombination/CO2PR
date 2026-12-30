@@ -1,7 +1,7 @@
 # 功能架构 09：View Artifact（交互式输出工件）
 
 日期：2026-12-31  
-定位：**最终目标方案**。View Artifact 是确定性工具产出的可渲染、可交互、可导出的输出工件；当前 v0.1 尚未实现（无 `output_artifacts` 表、无 Flint、无 `ArtifactRenderer`、无 `/api/artifacts`），状态见 [../../status.md](../../status.md)。  
+定位：**最终目标方案**。View Artifact 是确定性工具产出的可渲染、可交互、可导出的输出工件。  
 关联：[整体架构](../overall.md)、[01 交互与工作台](01-interaction-workspace.md)、[05 数值分析](05-numeric-analysis.md)、[06 寻踪、回执与核验](06-provenance-receipts.md)、[08 数据与契约](08-data-and-contracts.md)、[10 RAG 最终方案](10-rag-pipeline.md)、[最终模块实现表](../../implementation/final-module-implementation.md)、[模块复用/二开总表](../../implementation/module-reuse-matrix.md)。
 
 ## 1. 定位与边界
@@ -205,7 +205,7 @@ flowchart TB
 - 渲染：JSON Schema；字段包括引用复核、claim 复核、工件复核、参数确认、数字化确认/纠错；`data` 由当前工件/工具预填，不凭空新增事实。
 - 提交：`POST /api/review` → 写 `human_reviews`（target_type/ref、reviewer、verdict、reason、修订前后值）；不直接改 `science_observation` 原值或原始数据；参数变更走工具重算并产生新 revision。
 - 校验：提交前客户端 JSON Schema 校验，服务端再次校验；失败返回字段级错误；保留旧值/新值与理由；冲突不覆盖旧记录。
-- 审计：复核记录与工件/引用/回执关联；`claims.verification` 等当前状态按最新 `human_reviews` 派生，历史保留。
+- 审计：复核记录与工件/引用/回执关联；`claims.verification` 等核验状态按最新 `human_reviews` 派生，历史保留。
 
 ### 6.3 `timeline`
 
@@ -294,21 +294,7 @@ flowchart TB
 - 命名：在 UI/代码中把 View Artifact 称为 `ViewArtifact`/`output_artifact`，与文件 `artifacts/`、原件 `artifacts` 表区分；路由与 API 命名不混用。
 - 集成验收：从 `/api/ask` 返回 artifact → Renderer 渲染 → as-of 滑块触发后端重算生成新 revision → 导出带 provenance → 表单复核写 `human_reviews`；全链路不经过 Open Notebook 默认 RAG；同一 artifact 在刷新/重开后按 `(artifact_id, revision)` 可恢复。
 
-## 11. 当前状态（v0.1）
-
-当前 v0.1 **未实现** View Artifact：没有 `output_artifacts` 表，没有 Flint 集成、`ArtifactRenderer`、`/api/artifacts`、交互重算、导出与 provenance sidecar、数字化工件；现有 `artifacts/` 目录只有导入报告/日志/截图等文件，不是 View Artifact。临时单页 Web 只有证据摘录/引用/PDF 跳页/trace/verify，不构成 View Artifact。详见 [../../status.md](../../status.md)。
-
-| 能力 | 当前 v0.1 | 目标 |
-| --- | --- | --- |
-| `output_artifacts` 表/JSON 契约 | 无 | 7 类工件；`artifact_id + revision`；`data_hash` 可重算 |
-| Flint 图表 | 无 | `<FlintChart>` + 薄包装；PoC 多序列 FE/Nyquist/误差棒；不支持时回退 |
-| 表格/表单/时间线/证据卡 | 无（仅证据摘录/引用） | React/JSON Schema；复核写 `human_reviews` |
-| 交互重算 | 无 | as-of/delay/筛选回调后端；新 revision；回执 |
-| 导出 | 无 | PNG/SVG/CSV/JSON + provenance sidecar；`data_hash` 校验 |
-| 数字化工件 | 无 | `digitized_table`/`digitized_curve`；校准/原图区域/人工确认；不当作原始观测 |
-| Open Notebook ArtifactRenderer | 无（临时单页） | 二开前端注册渲染器与 FastAPI 集成 |
-
-## 12. 验收
+## 11. 验收
 
 1. 一条 `forecast.trend` 结果可生成 `chart` 工件（`output_artifacts` 落库），前端在 Open Notebook 二开界面用 `<FlintChart>` 渲染多序列 FE 图（实际/预测/区间）；主题、图例、hover 可用。
 2. as-of/delay/筛选/条件切换回调后端工具重算，产生新 revision/artifact 与回执；旧 revision 保留；前端不自行计算权威数值；无数据时返回明确状态/warning。

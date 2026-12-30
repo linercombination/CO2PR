@@ -1,7 +1,7 @@
 # 功能架构 08：数据与契约
 
 日期：2026-12-31  
-定位：**最终目标方案**。目标为 SQLite 项目库 v2（22 张表，含 FTS5 虚表）+ FAISS 向量 + 文件系统原件 + 独立 LangGraph checkpoint + 独立 sealed 真值；当前 v0.1 只有 11 个常规表 + FTS5（`schema_version=1`），差距见 [../../status.md](../../status.md)。  
+定位：**最终目标方案**。目标为 SQLite 项目库 v2（22 张表，含 FTS5 虚表）+ FAISS 向量 + 文件系统原件 + 独立 LangGraph checkpoint + 独立 sealed 真值。  
 关联：[整体架构](../overall.md)、[02 文献解析、存储与证据](02-literature-evidence.md)、[05 数值分析](05-numeric-analysis.md)、[06 寻踪、回执与核验](06-provenance-receipts.md)、[07 独立评测](07-evaluation.md)、[09 View Artifact](09-view-artifacts.md)、[10 RAG 最终方案](10-rag-pipeline.md)、[最终模块实现表](../../implementation/final-module-implementation.md)。
 
 ## 1. 总体存储与边界
@@ -62,7 +62,7 @@ flowchart LR
 
 图中 sealed 只与本地评测 runner 相连；Runtime 侧没有任何指向 sealed 的边。checkpoint 与 LangSmith 也不进入 `sessions/claims/citations/receipts` 的事实定义。
 
-## 2. 目标 v2 表清单与关键字段
+## 2. v2 表清单与关键字段
 
 目标 schema 共 **22 张表**（含 `chunks_fts` 虚表），`meta.schema_version = "2"`。所有时间使用 UTC ISO-8601；JSON 字段存规范化 UTF-8；布尔存 0/1；所有枚举在应用层校验并以 `CHECK` 约束兜底；所有写操作在事务内完成。
 
@@ -75,7 +75,7 @@ flowchart LR
 | `artifacts` | 原件登记（正文/SI/源表/图） | `sha256 PK · source_id FK · filename · role · kind · media_type · version · license · source_ref · size_bytes · storage_kind · storage_uri · current_parse_id · added_at` | `role ∈ {main, si, source_data, figure}`；`kind ∈ {pdf, table, image, dataset, other}`；`media_type` 为 MIME；`storage_kind ∈ {zotero_path, file_path, external_path}`（`file_path` 指 `data/sources/<sha>.pdf`）；`sha256` 为原文字节 SHA-256；不存 BLOB；`current_parse_id` 指向当前采用的解析版本 |
 | `artifact_source` | 原件与来源/角色的多对多关联 | `sha256 FK · source_id FK · role · origin_kind · origin_ref · locator · is_primary · added_at`；PK(`sha256, source_id, role, origin_kind, origin_ref`) | 同一 SHA 可多来源/多角色；每个 artifact 至少有一条来源记录；`origin_kind ∈ {zotero_attachment, upload, external_path, url, old_repo}`；`origin_ref` 保留 Zotero 附件键/路径/URL；不覆盖旧来源 |
 
-`artifacts.version` 表示作者/发布版本或导入批次（如 `published`、`SI-v1`、`author-v2`）；`license` 记录许可/未知；`source_ref` 记录外部引用的原始标识（Zotero 附件键、DOI、URL、旧仓库路径），不得用它替代 SHA 身份。
+`artifacts.version` 表示作者/发布版本或导入批次（如 `published`、`SI-v1`、`author-v2`）；`license` 记录许可/未知；`source_ref` 记录外部引用的原始标识（Zotero 附件键、DOI、URL、历史导入路径），不得用它替代 SHA 身份。
 
 ### 2.2 解析与检索派生
 
@@ -86,7 +86,7 @@ flowchart LR
 | `pages` | 解析页文本 | `(parse_id, page) PK · text · char_count · low_text` | 派生可重建；`page` 从 1 开始；`char_start/char_end` 的基准；低文本页显式标记；不当作原件 |
 | `chunks` | 检索/引用切块 | `chunk_uid PK · parse_id FK · sha256 · source_id · page · char_start · char_end · ordinal · text · chunk_kind · unit_type · section_path · bbox_json · token_count · overlap_prev · overlap_next · role · section_type · ocr · created_at` | 文本块约 250–450 词；表格/图注/公式独立；相邻块重叠约 40 词；`chunk_kind ∈ {text, table, figure_caption, equation}`；`role/section_type/ocr` 供 metadata filter；切片须与页/单元文本一致；不拼跨页假引用；同 parse 版本重建后 `chunk_uid` 稳定 |
 | `chunks_fts` | FTS5 全文索引 | 虚表：`text`；外部内容表 `content=chunks`；`tokenize=porter unicode61 remove_diacritics 2`；触发器同步 | 派生可重建；BM25 稀疏召回；不存权威文本；与 `chunks` 行数一致；重建命令见第 5 节 |
-| `chunk_embeddings` | 向量映射与版本 | `chunk_uid FK · model · model_version · dim · vector_id · index_version · norm · created_at`；PK(`chunk_uid, model, model_version, index_version`) | 当前默认 `model=bge-m3`、`dim=1024`；`vector_id` 对应 FAISS 行号且在同一索引内唯一；模型/版本/维度/索引版本显式；可重建；不存原始事实；旧索引保留到新索引切换成功 |
+| `chunk_embeddings` | 向量映射与版本 | `chunk_uid FK · model · model_version · dim · vector_id · index_version · norm · created_at`；PK(`chunk_uid, model, model_version, index_version`) | 默认 `model=bge-m3`、`dim=1024`；`vector_id` 对应 FAISS 行号且在同一索引内唯一；模型/版本/维度/索引版本显式；可重建；不存原始事实；旧索引保留到新索引切换成功 |
 
 `pages`、`chunks` 的“派生”指可由原件 + 固定 parser/config 重新生成；`parse_units` 是 MinerU/OCR 的版本化处理结果，保留为可回查事实，重解析不删除旧版本。`chunk_uid` 和 `unit_id` 必须由确定性规则生成，保证从同一 `parse_id` 重建后与旧 `evidence_span` 仍能对上。
 
@@ -101,7 +101,7 @@ flowchart LR
 | `retrieval_log` | 检索/重排候选留痕 | `session_id FK · branch · query_id · chunk_uid · rank · score · matched_terms · filter_hash · created_at`；PK(`session_id, branch, query_id, chunk_uid`) | `branch ∈ {bm25, dense, rrf, rerank, mmr, final}`；候选属于该会话；记录过滤条件哈希与参数；按会话追加；用于评测/回放，不作为事实引用 |
 | `receipts` | 追加式回执 | `receipt_id PK · kind · subject · payload_json · payload_sha256 · created_at` | `kind ∈ {source_import, parse, tool, ask, verify, forecast, compare, score, artifact, export, eval, review, migration, index}`；`payload_sha256 = sha256(规范化 payload_json)`；追加、不覆盖；同 `(kind, subject, payload)` 幂等；`run.ingest` 等普通工具调用用 `kind=tool`（`payload.tool` 记工具名），`provenance.verify` 写 `kind=verify`，`mineru.parse` 写 `kind=parse`；`migration`/`index` 为维护类回执；payload 含 `schema_version`、`status`、`warnings`、`langsmith_run_id`，以及适用的 `args_sha`、`idempotency_key`、工具/模型/解析版本、参数、输入/结果哈希；不写 sealed 内容 |
 | `tool_calls` | 工具调用审计 | `call_id PK · session_id · step · tool · tool_version · args_json · status · error_code · result_ref · receipt_id FK · duration_ms · created_at` | 每次调用一条；`status ∈ {ok, error, timeout, budget_exceeded}`；工具须在 allowlist 内；必须有对应 `receipts`（`kind=tool`）；参数/结果引用可回放；`tool_calls` 不设 `args_sha`/`idempotency_key` 列，参数哈希与幂等键存回执 payload；不记录 sealed 读取 |
-| `human_reviews` | 人工复核与确认 | `review_id PK · target_type · target_ref · reviewer · verdict · reason · payload_json · created_at` | `target_type ∈ {claim, citation, evidence_span, artifact, run, observation, score, export, digitized_table, digitized_curve, form}`；`verdict ∈ {human_verified, disputed, rejected}`；追加、不覆盖；冲突保留多条；当前状态按最新记录派生；`payload_json` 存表单答案（`form`）、修订前后值与 `schema_version`；不直接改原始数据 |
+| `human_reviews` | 人工复核与确认 | `review_id PK · target_type · target_ref · reviewer · verdict · reason · payload_json · created_at` | `target_type ∈ {claim, citation, evidence_span, artifact, run, observation, score, export, digitized_table, digitized_curve, form}`；`verdict ∈ {human_verified, disputed, rejected}`；追加、不覆盖；冲突保留多条；最新状态按记录派生；`payload_json` 存表单答案（`form`）、修订前后值与 `schema_version`；不直接改原始数据 |
 
 ### 2.4 数值运行与观测
 
@@ -128,7 +128,7 @@ flowchart LR
 | `sha256` / `artifact.sha256` | 原文字节 SHA-256（小写十六进制） | 字节变则变；同一字节同身份；读/verify 时复核 |
 | `parse_id` | `p_` + hash(sha256, parser, parser_version, config_hash) | 同文件同配置幂等；重解析/升级新增 |
 | `unit_id` | 由 `parse_id`、`unit_type`、`page`、`order_index`、`bbox`、`text` 哈希确定 | 同一 parse 重建稳定；不跨版本保证相同 |
-| `chunk_uid` | 由 `parse_id`、`ordinal`、`page`、`char_start`、`char_end` 确定性生成；v0.1 文本块沿用 `sha[:12]:p{page}:{char_start}-{char_end}` 以兼容旧引用；表格/图注等以 parse 命名空间补齐 | 同一 parse/同一规则下稳定；重建不改变；跨解析版本不保证相同 |
+| `chunk_uid` | 由 `parse_id`、`ordinal`、`page`、`char_start`、`char_end` 确定性生成；文本块沿用 `sha[:12]:p{page}:{char_start}-{char_end}` 形式以保持与既有引用兼容；表格/图注等以 parse 命名空间补齐 | 同一 parse/同一规则下稳定；重建不改变；跨解析版本不保证相同 |
 | `evidence_id` | `ev_` + hash(parse_id, chunk_uid, locator, page, char_start, char_end, quote_sha256) | 同证据幂等；追加式；不变 |
 | `session_id` | `s_` + UTC 时间戳 + 随机 hex | 唯一；不重用 |
 | `claim_id` / `citation_id` | 会话内序号（如 `c_<session>_NN`、`cit_<session>_NN`） | 会话内稳定 |
@@ -146,7 +146,7 @@ flowchart LR
 
 1. **外键与事务**：`PRAGMA foreign_keys=ON`；所有跨表写入在事务内完成；父子关系使用 FK 与 `ON DELETE` 约束；禁止无引用的孤儿记录；`sessions/claims/citations` 删除仅作为受控维护操作，不随普通业务发生。
 2. **SHA 与不存 BLOB**：`artifacts.sha256` 是原件唯一身份；`storage_uri` 只存路径/URI；原件文件不进入 SQLite；读原件前/verify 时重算 SHA；不匹配报 `sha256_mismatch`，不静默替换。
-3. **证据与回执追加**：`evidence_span`、`receipts`、`tool_calls`、`human_reviews` 只追加，不更新/不删除；`output_artifacts` 以新 revision 追加；`sessions/claims/citations` 在会话完成后不原地改写（人工复核以 `human_reviews` 追加，`claims.verification` 仅作可重建的当前状态缓存）。
+3. **证据与回执追加**：`evidence_span`、`receipts`、`tool_calls`、`human_reviews` 只追加，不更新/不删除；`output_artifacts` 以新 revision 追加；`sessions/claims/citations` 在会话完成后不原地改写（人工复核以 `human_reviews` 追加，`claims.verification` 仅作可重建的核验状态缓存）。
 4. **重解析新增版本**：任何 parser/模型/配置变化都新增 `parse_id`；旧 `parse_versions/parse_units/pages/chunks` 保留；旧 `evidence_span/citations` 永远指向历史 `parse_id`；`artifacts.current_parse_id` 只在新版本校验通过后切换；不删除、不重写旧解析。
 5. **能力边界**：`citations.evidence_id` 必须存在；`evidence_span.quote` 必须是所引页/单元/块的精确子串；`quote_sha256` 匹配；`bbox` 在页内；`chunk` 的字符区间与页文本一致；跨页/跨 unit 不拼假引用；低文本/OCR 只给 warning，不伪造文本。
 6. **有效 claim 与弃答**：LLM 只能引用给定 `evidence_id`；无效/越界引用丢弃；无有效引用的 claim 不落库；全部无效时回退 evidence 或 `insufficient_evidence`；`unsupported[]` 记入回执/会话说明；status 与 note 必须能解释回退/弃答。
@@ -187,7 +187,7 @@ SELECT rowid, bm25(chunks_fts) AS s FROM chunks_fts WHERE chunks_fts MATCH 'MEA 
 
 ### 5.4 目标 CLI 重建/校验命令
 
-以下为目标 CLI 子命令（实现后提供；当前 v0.1 只有 init/import-zotero/add/status/list/ask/trace/verify/serve，尚无索引重建子命令）：
+索引重建/校验 CLI 子命令契约：
 
 ```powershell
 # 重建 FTS5（从 chunks）
@@ -278,30 +278,9 @@ E:\CO2PR-Notebook\
 
 修复规则：派生层（FTS/FAISS/pages/chunks）可重建；证据、回执、历史解析不自动改写；发现残缺以回执与人工复核记录，必要时回到备份/旧版本。
 
-## 9. 当前状态（v0.1）
+## 9. 验收
 
-当前 `data/notebook.sqlite` 为 `schema_version=1`，共 **11 个常规表 + 1 个 FTS5 虚表**：`meta`、`sources`、`artifacts`、`parse_versions`、`pages`、`chunks`、`chunks_fts`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`。已导入 146 篇 Zotero 正文、3,035 页、13,398 chunks；SHA 146/146 一致；原文路径只读、不存 BLOB；Poppler 解析；FTS5/BM25；trace/verify；7 个单元测试。详见 [../../status.md](../../status.md)。
-
-| 目标 v2 表/字段 | 当前 v0.1 | 差距 |
-| --- | --- | --- |
-| `meta` | 有，`schema_version=1` | 未迁到 v2 |
-| `sources` | 有 | 字段基本齐备；SI/源表来源未导入 |
-| `artifacts` | 有 | 缺 `kind/media_type/version/license/source_ref`；仅正文 main；无 SI/源表/图 |
-| `artifact_source` | 缺 | 多来源/多角色关联未落表 |
-| `parse_versions` / `pages` / `chunks` / `chunks_fts` | 有（Poppler、页文本、段落块） | 无 `parse_units`/bbox/表格/图注/公式/OCR；chunk 无 section_path/role/overlap 等 |
-| `parse_units` | 缺 | MinerU 未接入；结构单元未落表 |
-| `chunk_embeddings` / FAISS | 缺 | bge-m3/FAISS 未实现；无 `data/faiss/` |
-| `evidence_span` | 缺 | quote/page/chunk 存在 `citations` 中；无独立 span/bbox/locator |
-| `sessions/claims/citations/retrieval_log/receipts` | 有 | 缺 `evidence_id`、`tool_calls`、`human_reviews`、`trace_id/langsmith_run_id` 等；回执仅 `source_import/ask` |
-| `tool_calls` / `human_reviews` | 缺 | 工具级审计与人工复核流未实现 |
-| `science_run/science_source/science_observation` | 缺 | 数值/运行时序未实现 |
-| `output_artifacts` | 缺 | View Artifact/Flint 未实现 |
-| checkpoint / sealed | 缺 | 无 LangGraph checkpoint；无 `evals/` 冻结集/sealed |
-| v2 迁移/备份/校验脚本 | 缺 | 无迁移脚本、索引重建命令、一致性检查流程 |
-
-## 10. 验收
-
-1. 从 v0.1 备份可成功迁移到 `schema_version=2`：22 表存在、外键与 `CHECK` 生效、`artifact_source` 与 `evidence_span` 回填可审计；迁移失败可恢复备份；旧引用仍可回查旧 `parse_id`。
+1. 从 `schema_version=1` 备份可成功迁移到 `schema_version=2`：22 表存在、外键与 `CHECK` 生效、`artifact_source` 与 `evidence_span` 回填可审计；迁移失败可恢复备份；旧引用仍可回查旧 `parse_id`。
 2. 146 篇正文及新增 SI/源表/图的 `artifacts` 含 `role/kind/media_type/version/license/source_ref/storage_kind/storage_uri`；同一 SHA 多来源写入 `artifact_source`；原件不存 BLOB；SHA 抽样/全量复核通过。
 3. MinerU 解析生成 `parse_versions/parse_units`（section/paragraph/table/table_cell/figure_caption/equation、bbox/section_path/order/char），Poppler 回退可用；重解析只新增版本，旧 `evidence_span/citations` 仍指向旧 `parse_id`。
 4. `evidence_span` 的 locator/page/char/bbox/quote/quote_sha256 可回查；`citations` 经 `evidence_id` 绑定；`verify` 通过/失败原因明确；低文本/OCR warning 可见。

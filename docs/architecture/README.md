@@ -1,7 +1,7 @@
 # 架构文档索引
 
 日期：2026-12-31  
-当前代码：v0.1 文献证据闭环；本目录描述**最终目标架构**（终态设计）；差距见 [../status.md](../status.md)。
+本目录描述**最终目标架构**（终态设计），作为整个开发过程的指导与验收依据；验收条件与风险见 [../acceptance.md](../acceptance.md)。
 
 ## 1. 文档结构
 
@@ -12,7 +12,7 @@
 | 架构图 | 整体、功能、交互、文献、RAG、Runtime、数值、评测、Artifact、数据 | `diagrams/*.png` |
 | 最终实现表 | 系统 S01–S13 + RAG R01–R16 的最终组件/参数/接口 | [../implementation/final-module-implementation.md](../implementation/final-module-implementation.md) |
 | 复用/二开总表 | 各模块自研/复用/二开与语料/外部候选 | [../implementation/module-reuse-matrix.md](../implementation/module-reuse-matrix.md) |
-| 当前状态 | v0.1 已实现与目标差距、验收、风险 | [../status.md](../status.md) |
+| 验收与风险 | 最终验收条件、风险与交付检查 | [../acceptance.md](../acceptance.md) |
 | 决策 | 选型与关键决定（D-001…D-014） | [../decisions.md](../decisions.md) |
 
 ## 2. 最终技术栈
@@ -83,4 +83,4 @@ D Open Notebook UI → FastAPI → E LangGraph Runtime/会话（checkpoint、预
 4. [02-literature-evidence.md](functional/02-literature-evidence.md) + `literature-evidence.png`；
 5. [09-view-artifacts.md](functional/09-view-artifacts.md) + `artifacts.png`；[05-numeric-analysis.md](functional/05-numeric-analysis.md) + `numeric.png`；
 6. [07-evaluation.md](functional/07-evaluation.md) + `evaluation.png`；[08-data-and-contracts.md](functional/08-data-and-contracts.md) + `data.png`；
-7. 实现与状态：[final-module-implementation](../implementation/final-module-implementation.md)、[module-reuse-matrix](../implementation/module-reuse-matrix.md)、[status](../status.md)、[decisions](../decisions.md)。
+7. 实现与验收：[final-module-implementation](../implementation/final-module-implementation.md)、[module-reuse-matrix](../implementation/module-reuse-matrix.md)、[acceptance](../acceptance.md)、[decisions](../decisions.md)。

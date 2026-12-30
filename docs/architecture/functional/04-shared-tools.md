@@ -1,7 +1,7 @@
 # 功能架构 04：共用的本地工具
 
 日期：2026-12-31  
-定位：**最终目标方案**——LangGraph 节点只通过统一工具契约访问数据与确定性计算；功能不直接摸库，工具不调用 LLM、不读评测真值。当前 v0.1 只有函数级能力，统一 Dispatcher、`tool_calls` 与工具级回执尚未实现，见 [../../status.md](../../status.md)。  
+定位：**最终目标方案**——LangGraph 节点只通过统一工具契约访问数据与确定性计算；功能不直接摸库，工具不调用 LLM、不读评测真值。  
 关联：[03 Runtime 与会话](03-runtime-session.md)、[05 数值分析](05-numeric-analysis.md)、[06 寻踪、回执与核验](06-provenance-receipts.md)、[08 数据与契约](08-data-and-contracts.md)、[10 RAG / 检索问答](10-rag-pipeline.md)；整体位置见 [../overall.md](../overall.md)。
 
 ## 1. 定位与边界
@@ -268,13 +268,4 @@ flowchart TD
 - 证据链/回执/核验：[06 寻踪、回执与核验](06-provenance-receipts.md)；表与字段：[08 数据与契约](08-data-and-contracts.md)。
 - 数值工具语义与防泄漏：[05 数值分析](05-numeric-analysis.md)；工件与交互：[09 View Artifact](09-view-artifacts.md)；评测隔离：[07 独立评测](07-evaluation.md)。
 
-## 9. 当前状态（v0.1）
-
-| 能力 | 当前 v0.1 |
-| --- | --- |
-| 函数级能力 | `retrieval.search`（FTS5/BM25 + 别名/确定性重排）、`textnorm.best_excerpt`、`qa.ask`（证据摘录/可选 DeepSeek/claims 校验/失败回退）、`provenance.trace_session`/`verify_session`、`ingest.import_zotero`/`add_pdf`、`parse.ensure_parsed` |
-| 工具契约 | 未实现：无统一注册表/Dispatcher、无 Pydantic envelope/JSON Schema、无 allowlist/预算/超时/幂等键、无统一错误码 |
-| 回执与记录 | 仅 `source_import` 与 `ask` 回执；无 `tool_calls`、无工具级回执，无 `parse`/`verify`/`forecast`/`compare`/`score`/`artifact`/`export`/`review` 回执 |
-| 工具目录 | 仅文献函数可用；`source.*`/`parse.*`/`evidence.*` 未独立成工具；`run.*`/`forecast.*`/`compare.*`/`artifact.*`/`review.*`/`mineru.parse` 未实现 |
-
-当前实现与目标差距、验收条件见 [../../status.md](../../status.md)。本仓库不把上述函数描述为已经具备通用工具契约。
+- 全局验收与风险：[验收与风险](../../acceptance.md)。

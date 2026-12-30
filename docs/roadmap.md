@@ -2,7 +2,7 @@
 
 日期：2026-12-31  
 定位：已定最终范围全部在最终架构内（不分期）；本文件只记录**非目标**与**可选扩展**及其触发条件，不改变已定方案与验收口径。  
-关联：[status.md](status.md)、[decisions.md](decisions.md)（D-009）、[overall.md](architecture/overall.md)、[final-module-implementation.md](implementation/final-module-implementation.md)、[07 独立评测](architecture/functional/07-evaluation.md)、[sources.md](sources.md)。
+关联：[decisions.md](decisions.md)（D-009）、[overall.md](architecture/overall.md)、[final-module-implementation.md](implementation/final-module-implementation.md)、[07 独立评测](architecture/functional/07-evaluation.md)、[acceptance.md](acceptance.md)、[sources.md](sources.md)。
 
 ## 1. 定位
 
@@ -19,7 +19,7 @@ flowchart TB
     D["run store + 基线 + 零样本 TSFM + View Artifact"]
     E["LangSmith + Ragas + 本地 sealed 评测"]
   end
-  subgraph OUT["非目标（当前不做）"]
+  subgraph OUT["非目标（不纳入）"]
     X1["通用 ReAct 自主 agent"]
     X2["CO2RR 预训练模型 / RUL / 失稳风险"]
     X3["多用户 / 公开部署 / 多租户"]
@@ -44,9 +44,9 @@ flowchart TB
 | --- | --- |
 | 通用 ReAct 自主 agent | 检索、工具与循环由 LangGraph 显式节点、预算与停止条件控制；不让 LLM 自由决定下一步或选证据；避免不可审计的循环与不可复现的成本。 |
 | CO₂RR 预训练时序模型 | 无公开的 CO₂RR 预训练时序模型，现有运行数据规模也不足；数值路线固定为统计基线（persistence/early mean/trend）+ 零样本 TSFM（Chronos 或 TimesFM/Moirai 之一）；不做预训练/微调大模型。 |
-| RUL / 失稳风险预测 | 缺少统一的失效事件定义与足够标签，数据中断、计划结束、运行时长都不能当失效；F0588 电池退化、F0664 航空 RUL 有代码但不可直接迁移为 CO₂RR 结论。进入需先有失效事件定义、足够标签与外部验证，当前不满足。 |
-| 多用户 / 公开部署 / 多租户 | 毕设按单机、本地受控运行；公开部署、多租户隔离与运维不在最终范围；当前原型不暴露公网。如确需多人/远程访问，仅按“认证与项目隔离”可选扩展评估。 |
-| 自动写 Zotero | Zotero 只读（`immutable=1`），不直接写 `zotero.sqlite`；高亮/笔记/标签写回不在当前范围，如需写回只经 Zotero CLI/MCP 且人工确认（见可选扩展）。 |
+| RUL / 失稳风险预测 | 缺少统一的失效事件定义与足够标签，数据中断、计划结束、运行时长都不能当失效；F0588 电池退化、F0664 航空 RUL 有代码但不可直接迁移为 CO₂RR 结论。进入需先有失效事件定义、足够标签与外部验证；条件满足前不纳入。 |
+| 多用户 / 公开部署 / 多租户 | 毕设按单机、本地受控运行；公开部署、多租户隔离与运维不在最终范围；不提供公网部署。如确需多人/远程访问，仅按“认证与项目隔离”可选扩展评估。 |
+| 自动写 Zotero | Zotero 只读（`immutable=1`），不直接写 `zotero.sqlite`；高亮/笔记/标签写回不在范围，如需写回只经 Zotero CLI/MCP 且人工确认（见可选扩展）。 |
 | 整篇 PDF/SI 外发模型或 LangSmith | 只发送问题与限定证据窗口（6–8 条/约 4–6k tokens）；LangSmith 只做 trace/开发集，不放整篇 PDF、sealed 真值或人工标注。 |
 | LLM 算数 / 画数据 / 选证据 | 数值、趋势、比较、评分由 `run.query/forecast/compare` 等确定性工具完成；图表 `data` 来自工具，LLM 只写 `chart_spec`/注释；证据由混合检索与重排产生，LLM 只在给定 evidence 上归纳。 |
 | 用测试集调参 | 30–50 条冻结问题按开发/测试隔离；LangSmith 只做开发集实验；最终测试在本地 `evals/sealed` 只评不调参，修改测试集需新版本并记录原因。 |
@@ -67,19 +67,15 @@ flowchart TB
 | 自托管 Langfuse 备选 | 数据不能出域，或 LangSmith 云端不可用/不满足数据边界 | 替代 LangSmith 做观测与开发集；不同时上两套观测平台；本地 `receipts`/evidence chain 仍是权威；需要重新配置 trace 与权限。 |
 | 论文写作辅助（章节草稿/图表说明） | 证据链、评测与人工复核流程稳定，且输出只引用已核验 claims/citations | 只基于本地证据与回执；不生成无据结论；引用可回查；人工复核；不替代引用与 sealed 评测，不自动写 Zotero。 |
 | 更多领域运行数据 / 跨研究留出 | 获得可比作者原表、工况与单位信息，且可比性可论证 | 不合并不同工况/不同实验曲线；跨研究比较单独报告；不把电池/航空 RUL 结论迁移为 CO₂RR 结论。 |
-| 认证与项目隔离 | 确需多人或远程访问时（当前不做） | 增加 FastAPI 认证、限流、项目隔离与安全审计；仍保持单事实源与 sealed 隔离；公开部署/多租户不在范围。 |
+| 认证与项目隔离 | 确需多人或远程访问时（不纳入范围） | 增加 FastAPI 认证、限流、项目隔离与安全审计；仍保持单事实源与 sealed 隔离；公开部署/多租户不在范围。 |
 | 规模化存储（PostgreSQL / 对象存储 / HNSW） | 语料、并发或多项目增长到 SQLite、单机文件系统或 Flat 索引不足时 | 结构化记录迁 PostgreSQL、大文件迁对象存储、FAISS 可换 HNSW；保持“一份事实源”；sealed 隔离与回执语义不变。 |
 | Zotero 写回（标签/笔记） | 需要把结论或复核结果回写 Zotero 时 | 仅经 Zotero CLI/MCP，不直接写 `zotero.sqlite`；记录回执与操作者；默认关闭，人工确认。 |
 | 更多 Flint 图表/主题二开 | Flint PoC 发现多序列 FE、Nyquist、误差棒等科学图覆盖或主题不足 | 优先 Flint 薄包装/主题/模板二开（MIT，保留归属）；个别不支持类型回退 ECharts/Vega-Lite 原生 spec；不整体换框架，不改“数据来自确定性工具”。 |
 | 中文/多语言检索与别名扩展 | 开发集显示非领域中文词、同义表达或跨语言召回不足 | 扩充领域别名/缩写表与 query planning；记录规则版本；只用开发集评估，不用测试集调参。 |
 
-## 4. 当前状态（v0.1）
+## 4. 关联
 
-当前 v0.1 只实现文献证据闭环（146 篇导入、SQLite+FTS5、证据摘录/可选 DeepSeek、trace/verify、CLI/单页 Web、7 个单测）；上表“最终范围内”的其余部分均为目标，尚未实现。可选扩展均未开始。实现与差距以 [status.md](status.md) 为准。
-
-## 5. 关联
-
-- [status.md](status.md)：当前实现、差距、验收与风险；
+- [acceptance.md](acceptance.md)：验收条件、风险与交付检查；
 - [decisions.md](decisions.md)：D-009 非目标与架构边界，D-012 最终技术栈；
 - [architecture/overall.md](architecture/overall.md)：最终整体架构；
 - [implementation/final-module-implementation.md](implementation/final-module-implementation.md)：S01–S13 / R01–R16 最终实现；

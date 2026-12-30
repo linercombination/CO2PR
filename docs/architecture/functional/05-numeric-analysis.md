@@ -1,7 +1,7 @@
 # 功能架构 05：数值分析：趋势预测与条件比较
 
 日期：2026-12-31  
-定位：**最终目标方案**——面向 CO₂RR 稳定性运行时序的确定性运行库、基线/零样本预测、条件比较与显式事后评分；数值不由 LLM 计算，预测不读未来与真值。当前 v0.1 尚未实现本节任何数值能力，见 [../../status.md](../../status.md)。  
+定位：**最终目标方案**——面向 CO₂RR 稳定性运行时序的确定性运行库、基线/零样本预测、条件比较与显式事后评分；数值不由 LLM 计算，预测不读未来与真值。  
 关联：[04 共用工具](04-shared-tools.md)、[03 Runtime 与会话](03-runtime-session.md)、[06 寻踪、回执与核验](06-provenance-receipts.md)、[07 独立评测](07-evaluation.md)、[08 数据与契约](08-data-and-contracts.md)、[09 View Artifact](09-view-artifacts.md)；整体位置见 [../overall.md](../overall.md)。
 
 ## 1. 目标与边界
@@ -12,7 +12,7 @@
 - **无 CO₂RR 预训练时序模型**：不声称拥有或使用 CO₂RR 领域预训练模型；主用模型为零样本基础模型，领域语料只用于选型/评价参考。
 - **不交给 LLM**：DeepSeek 只做 query planning（解析 run、as-of、delay、horizon、模型等约束并改写）与受约束的文字说明；不计算数值、不选预测行、不读真值、不决定评分。图表的数据由工具产出，LLM 最多写 `chart_spec`/注释（[09](09-view-artifacts.md)）。
 - **边界**：不从论文图读数冒充原始观测（数字化结果另存 `digitized_*` artifact 并人工确认，不作为 `science_observation`）；不把作者报告值与原始运行表混用；不把计划结束、数据中断或缺失当作失效；不用运行时长硬造失效标签；不做因果、最优条件或普适预警结论。
-- **本机来源**：Weseler/PiperION 作者 TXT 可只读导入，如 `E:\CO2PR\data\raw\weseler-18391326\FE_PiperION.txt`、`Pot_PiperION.txt`、`ProcParam_PiperION.txt`；旧仓库只读归档，不作为本仓库新验收结果。
+- **本机来源**：Weseler/PiperION 作者 TXT 可只读导入（`FE_PiperION.txt`、`Pot_PiperION.txt`、`ProcParam_PiperION.txt`）；作为 run store 的输入数据。
 - **语料参考**：时序基础模型与对比见 F0631/F0590/F0598/F0662 等；领域 EIS/DRT 参考 F0184/F0110/F0030（无公开代码，只作特征与评价设计参考）；F0588 电池退化、F0664 航空 RUL 有代码，但数据与任务不同，**不可直接迁移为 CO₂RR 结论**。
 
 ![数值分析功能架构](../diagrams/numeric.png)
@@ -228,15 +228,4 @@ Runtime 的 `route` 依据显式 mode/意图把数值请求路由到 numeric 子
 6. numeric 子图驱动 `output_artifacts` 生成 Flint 图表；as-of 滑块回调后端重算并生成新 provenance；导出带数据哈希与回执；全过程无 LLM 算数。
 7. 开发集在 LangSmith 留痕，最终测试在本地 sealed runner 冻结运行；无真值泄漏、无测试集调参；回执可由 [06](06-provenance-receipts.md) 的 verify 复核（源 SHA、可见行、参数、模型版本、数据哈希、评分配对）。
 
-## 12. 当前状态（v0.1）
-
-| 能力 | 当前 v0.1 |
-| --- | --- |
-| `science_run` / `science_source` / `science_observation` | 未实现；当前库仅有文献证据相关 11 个常规表 + FTS5（`chunks_fts`） |
-| `run.ingest` / `run.read` / `run.query` | 未实现 |
-| 基线/零样本模型/适配器 | 未实现；无 CO₂RR 预训练模型 |
-| `forecast.trend` / `compare.conditions` / `forecast.score` | 未实现 |
-| `output_artifacts` / Flint 图表 / as-of 交互 | 未实现 |
-| 本机作者 TXT | 仅作为目标输入存在（`E:\CO2PR\data\raw\weseler-18391326\` 等，只读）；尚未导入 |
-
-当前实现与目标差距以 [../../status.md](../../status.md) 为准；旧仓库中的数值研究基础不作为本仓库已实现能力或验收结果。
+- 全局验收与风险见 [验收与风险](../../acceptance.md)。

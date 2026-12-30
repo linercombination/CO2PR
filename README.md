@@ -2,15 +2,18 @@
 
 > 面向 CO₂ 电还原稳定性研究的科研智能体：文献证据问答 + 运行/时序预测 + 可回查证据链
 
-这是 CO2PR 项目的干净重启版：旧仓库 `E:\CO2PR` 仅作归档保留（原始文献、Zotero、旧代码/台账不删除）；本项目使用一套清晰的最终架构与文档，从文献证据闭环扩展到完整科研智能体。
+本仓库是项目唯一的开发、文档与验收仓库。文档描述**最终目标方案与实现契约**，作为整个开发过程的指导与验收依据。原始 PDF、导入台账与 Zotero 仅只读引用。
 
-## 当前状态
+## 项目范围
 
-- **当前代码 v0.1**：146 篇 Zotero 已核验正文已导入；SQLite + FTS5；证据摘录问答（离线）/可选 DeepSeek；claims/citations/回执；trace/verify；CLI + 临时单页 Web；7 个单元测试通过。
-- **最终目标架构**（本仓库文档描述的完整方案，代码尚未切换）：Open Notebook 二开 UI → FastAPI 后端 → LangGraph Runtime →  MinerU 解析 + 混合 RAG + 数值/时序 + View Artifact → SQLite/FAISS/文件系统 → LangSmith/Ragas 观测评测 + 本地 sealed 真值。
-- 当前实现与最终目标的逐项差距见 [docs/status.md](docs/status.md)；最终模块实现见 [docs/implementation/final-module-implementation.md](docs/implementation/final-module-implementation.md)。
+1. **文献证据问答**：146 篇已核验正文（可扩展 SI/源表）→ MinerU 结构解析 → 混合 RAG → 带页码/原文引用的回答 → trace/verify。
+2. **数值/时序**：运行/观测库 → 基线/零样本预测与条件比较 → View Artifact 交互图/表 → 显式评分与 sealed 评测。
+3. **智能体编排**：Open Notebook 二开 UI → FastAPI → LangGraph Runtime → 确定性工具 → SQLite/FAISS/原件。
+4. **观测与评测**：LangSmith（trace + 开发集 experiments）+ Ragas + 自定义 evaluator；最终测试本地 `evals/sealed`。
 
-## 最终技术栈（目标架构）
+明确不做的内容与可选扩展见 [docs/roadmap.md](docs/roadmap.md) 与 [D-009](docs/decisions.md)。
+
+## 最终技术栈
 
 | 模块 | 选型 |
 | --- | --- |
@@ -25,23 +28,7 @@
 | 存储 | SQLite 事实源 + FTS5 + FAISS 向量（可重建）+ 文件系统原件；LangGraph checkpoint 独立库；sealed truth 独立 |
 | 模型 | DeepSeek：仅 query planning / evidence-grounded synthesis；不选证据、不算数值、不读真值 |
 
-## 快速开始（当前 v0.1 代码）
-
-Python 3.11+；PDF 解析需要 Poppler 的 `pdfinfo` / `pdftotext`。当前代码不需要新依赖即可运行；最终栈（FastAPI/LangGraph/MinerU/Flint 等）在实现后替换。
-
-```powershell
-cd E:\CO2PR-Notebook
-# 状态/语料
-python -m co2pr_nb status --db data\notebook.sqlite
-# 命令行提问（当前为证据摘录；配置 DEEPSEEK_API_KEY 可切 AI 归纳）
-python -m co2pr_nb ask --db data\notebook.sqlite "MEA 制 CO 的稳定性受哪些因素影响？"
-# 临时单页 Web（最终会换成 Open Notebook 二开 UI）
-python -m co2pr_nb serve --db data\notebook.sqlite --port 8765
-# 测试
-python -m unittest discover -s tests -v
-```
-
-## 最终系统怎么工作
+## 系统工作方式
 
 ```text
 Open Notebook（UI）
@@ -54,10 +41,20 @@ Open Notebook（UI）
   → 评测：LangSmith dev experiments + Ragas；最终测试本地 sealed
 ```
 
+## 设计原则
+
+1. **原件是事实源，解析/索引是可重建派生层**：PDF/SI/源表只读；解析/向量/索引可重建；引用回查原件 SHA。
+2. **单一 Runtime**：UI、CLI 与自动化都经 FastAPI → LangGraph；功能经共用工具访问数据，不绕过证据链。
+3. **确定性优先、模型受约束**：检索/融合/重排/数值/校验由确定性代码完成；LLM 只做 query planning 与给定证据的归纳，不选证据、不算数值、不读真值。
+4. **证据/真值隔离**：文献证据、数值观测、评测真值分域；sealed truth 运行时不可读；测试集只评不调参。
+5. **可回查/可复现**：claim → citation → evidence_span → parse → SHA → source；回执固定版本/参数/哈希；LangSmith trace 关联本地 receipt。
+6. **混合存储**：结构化记录/索引/会话进 SQLite（+ FAISS 向量），大原件进文件系统。
+7. **复用/二开**：外围用开源（Open Notebook、MinerU、LangGraph、LangSmith、Ragas、bge-m3、Flint）；证据链/评测隔离/数值防泄漏/领域规则自研。
+
 ## 文档导航
 
 - 架构：
-  - [架构文档索引](docs/architecture/README.md)（整体/功能/状态/图）
+  - [架构文档索引](docs/architecture/README.md)（整体/功能/图）
   - [整体架构](docs/architecture/overall.md)
   - 功能架构：
     - [01 交互与工作台](docs/architecture/functional/01-interaction-workspace.md)
@@ -70,11 +67,11 @@ Open Notebook（UI）
     - [08 数据与契约](docs/architecture/functional/08-data-and-contracts.md)
     - [09 View Artifact](docs/architecture/functional/09-view-artifacts.md)
     - [10 RAG / 检索问答（最终方案）](docs/architecture/functional/10-rag-pipeline.md)
-- 实现：
+- 实现与验收：
   - [最终模块实现表](docs/implementation/final-module-implementation.md)（S01–S13 / R01–R16）
   - [模块复用/二开总表](docs/implementation/module-reuse-matrix.md)（自研/复用/二开）
-  - [当前实现状态与差距](docs/status.md)
-- 其他：[决策记录](docs/decisions.md)、[语料与 metadata](docs/sources.md)、[旧仓库归档](docs/archive.md)、[后续扩展](docs/roadmap.md)、[协作规则](AGENTS.md)
+  - [验收与风险](docs/acceptance.md)
+- 其他：[决策记录](docs/decisions.md)、[语料与 metadata](docs/sources.md)、[后续扩展与非目标](docs/roadmap.md)、[协作规则](AGENTS.md)
 
 ## 数据与事实源
 
@@ -82,37 +79,47 @@ Open Notebook（UI）
 - 项目 SQLite `data/notebook.sqlite`：文献、解析、证据、会话、回执、运行观测、输出工件；FAISS 向量可重建。
 - 评测真值/人工标注：独立 `evals/sealed`，运行时/检索/模型不可读。
 - `data/`、`artifacts/`、`evals/dev`、`evals/sealed`、`evals/runs`、`.env` 不入 Git（`evals/runner/` 代码入库）；PDF 不随仓库分发。
+- 事实源：原件（SHA-256）+ SQLite 事实记录；派生可重建：FTS5、FAISS、`pages`、`chunks`；非事实源：LangSmith、checkpoint、Open Notebook、Flint 渲染。
 
-## 仓库结构（当前 + 目标）
+## 仓库结构（目标）
 
 ```text
 CO2PR-Notebook/
-├── co2pr_nb/                # 当前 Python 包（v0.1；后续扩展 FastAPI/LangGraph/RAG/解析/数值）
-├── co2pr_notebook_api/      # 目标：FastAPI 后端（deps: LangGraph/LangSmith/MinerU adapter 等）
-├── frontend/                # 目标：Open Notebook fork（Next.js/React）
+├── co2pr_nb/                # 核心 Python 包：CLI、检索、证据链、Runtime 适配、解析/数值工具
+├── co2pr_notebook_api/      # FastAPI 后端（LangGraph/LangSmith/MinerU adapter 等）
+├── frontend/                # Open Notebook fork（Next.js/React）+ ArtifactRenderer
+├── evals/
+│   ├── runner/              # 本地 sealed runner / evaluator 代码（入库）
+│   ├── dev/ · sealed/       # 开发集 / 封存真值（Git 忽略）
+│   └── runs/                # 本地运行报告/回执（Git 忽略）
 ├── tests/                   # 单元/契约/集成/端到端
 ├── docs/
 │   ├── architecture/        # 整体 + 功能架构 + diagrams
 │   ├── implementation/      # 最终实现表、复用/二开总表
-│   ├── status.md            # 当前状态/差距
 │   ├── decisions.md         # 决策
+│   ├── acceptance.md        # 验收与风险
 │   ├── sources.md           # 语料/metadata
-│   ├── archive.md           # 旧仓库归档
-│   └── roadmap.md           # 后续扩展/非目标
-├── scripts/                 # 重建语料、生成架构图
+│   └── roadmap.md           # 后续扩展与非目标
+├── scripts/                 # 语料重建、迁移、生成架构图
 ├── data/                    # SQLite、上传副本、FAISS/checkpoint（Git 忽略）
-├── artifacts/               # 导入报告、日志、导出（Git 忽略）
-└── evals/
-    ├── runner/              # 本地 sealed runner / evaluator 代码（入库）
-    ├── dev/ · sealed/       # 开发集 / 封存真值（Git 忽略）
-    └── runs/                # 本地运行报告/回执（Git 忽略）
+└── artifacts/               # 导入报告、日志、导出（Git 忽略）
 ```
 
-## 可选：DeepSeek 归纳
+## 开发约定
 
-```powershell
-$env:DEEPSEEK_API_KEY = '...'
-$env:CO2PR_LLM_MODEL = 'deepseek-chat'   # 可选
-```
+- 开发前先读 [AGENTS.md](AGENTS.md) 与对应功能文档；表/字段/接口/选型变更同步 `docs/architecture/*`、`docs/implementation/*`、`docs/decisions.md`，必要时更新 [验收与风险](docs/acceptance.md)。
+- 架构图由 [scripts/draw_architectures.py](scripts/draw_architectures.py) 生成，正文保留可编辑 Mermaid；改图后同提交重生成 PNG。
+- 文档只描述最终方案、契约、开发约束与验收条件，不写分期计划或进度状态；实现与文档不一致时先修文档再改代码。
+- 不修改 Zotero、原件与 sealed；不把整篇 PDF/原始表/真值发给模型或 LangSmith。
 
-只发送问题与检索到的有限证据窗口；模型只做 query planning/证据归纳；失败/未配置 Key 回退证据摘录并注明。
+## 环境与依赖
+
+| 组件 | 要求 |
+| --- | --- |
+| Python | 3.12（uv 管理）；FastAPI/Uvicorn/Pydantic、LangGraph、LangSmith、SQLite、FAISS、Ragas |
+| 前端 | Node/Next.js（Open Notebook fork）；Flint（`flint-chart` React） |
+| 解析 | MinerU（独立 Python 3.12 环境/子进程）；Poppler（`pdfinfo` / `pdftotext`）作回退与校验 |
+| 模型 | DeepSeek（`DEEPSEEK_API_KEY`；`CO2PR_LLM_MODEL` 可选）；bge-m3 / bge-reranker-v2-m3 权重；Chronos 或 TimesFM/Moirai 权重（预置） |
+| 数据 | SQLite + FTS5；FAISS；文件系统原件；Zotero 只读 |
+
+模型只接收问题与限定证据窗口；DeepSeek 只做 query planning 与证据归纳，失败/未配置时回退证据摘录并注明。

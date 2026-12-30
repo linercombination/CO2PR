@@ -1,7 +1,7 @@
 # 功能架构 06：寻踪、回执与核验
 
 日期：2026-12-31  
-定位：**最终目标方案**——本地项目 SQLite、原件、证据链与回执是权威；LangSmith 只做旁路 trace 关联。核验按维度分层报告，不混为一个“已验证”。当前 v0.1 已实现文献 `trace`/`verify` 与 `source_import`/`ask` 回执；目标链上的 `evidence_span`/`parse_units`/bbox、`tool_calls`、`human_reviews`、LangSmith run id 与数值/工件回执尚未实现，见 [../../status.md](../../status.md)。  
+定位：**最终目标方案**——本地项目 SQLite、原件、证据链与回执是权威；LangSmith 只做旁路 trace 关联。核验按维度分层报告，不混为一个“已验证”。  
 关联：[02 文献解析与证据](02-literature-evidence.md)、[04 共用工具](04-shared-tools.md)、[05 数值分析](05-numeric-analysis.md)、[07 独立评测](07-evaluation.md)、[08 数据与契约](08-data-and-contracts.md)、[09 View Artifact](09-view-artifacts.md)、[10 RAG](10-rag-pipeline.md)；整体位置见 [../overall.md](../overall.md)。
 
 ## 1. 目标与边界
@@ -135,20 +135,20 @@ flowchart TD
 
 ### 4.2 回执类型
 
-| kind | subject | payload 关键内容 | 写入者 | v0.1 现状 |
-| --- | --- | --- | --- | --- |
-| `source_import` | source/artifact | `sha256`、`storage_kind/uri`、Zotero item/attachment、`expected_sha`、`sha_verified`、metadata 摘要 | 导入 | 已实现 |
-| `parse` | `parse_id` | sha、parser/版本、`config_hash`、status、页数、低文本页、OCR、覆盖率、回退/warnings | 解析作业 | 目标（当前解析信息在 `parse_versions`，未写回执） |
-| `tool` | `call_id` | 工具/版本、参数哈希、输入哈希、结果哈希、状态、错误码、耗时、版本 | Dispatcher | 目标 |
-| `ask` | `session_id` | 问题、scope、mode、requested/effective mode、模型/提示版本、status、检索统计、evidence_ids、claims 数、artifacts、note | Runtime `persist` | 已实现（字段以 v0.1 实现为准） |
-| `verify` | 被核验对象 | target_type/ref、各维度检查、issues、warnings、报告哈希 | `provenance.verify` | 目标（v0.1 有 verify 报告，未写回执） |
-| `forecast` | prediction/artifact | `run_id`、`as_of`、`delay`、`horizon`、模型/版本/参数、`input_hash`、`result_hash`、状态、warnings | `forecast.trend` | 目标 |
-| `compare` | comparison/artifact | `run_ids`、窗口、`as_of`/`delay`、条件字段、覆盖、`result_hash` | `compare.conditions` | 目标 |
-| `score` | score/artifact | `prediction_ref`、`truth_window`、指标、分母/排除数、配置哈希、配对摘要 | `forecast.score` | 目标 |
-| `artifact` | `artifact_id`/revision | type、schema_version、revision、`data_hash`、tool/参数、run_ids/evidence_ids、`spec_source`、`flint_version`、`langsmith_run_id` | `artifact.create`/Builder | 目标 |
-| `export` | 导出文件/artifact | `artifact_id`、format、文件 SHA、`renderer_version`、`flint_version`、provenance 引用 | `artifact.export` | 目标 |
-| `review` | `review_id`/target | `reviewer`、verdict、reason、`form_json`、`human_reviews` 引用 | `review.create` | 目标 |
-| `eval` | eval run | 数据集/真值哈希、候选配置、指标、分母、失败清单 | 本地评测 runner（评测区保存，不进运行时库） | 目标 |
+| kind | subject | payload 关键内容 | 写入者 |
+| --- | --- | --- | --- |
+| `source_import` | source/artifact | `sha256`、`storage_kind/uri`、Zotero item/attachment、`expected_sha`、`sha_verified`、metadata 摘要 | 导入 |
+| `parse` | `parse_id` | sha、parser/版本、`config_hash`、status、页数、低文本页、OCR、覆盖率、回退/warnings | 解析作业 |
+| `tool` | `call_id` | 工具/版本、参数哈希、输入哈希、结果哈希、状态、错误码、耗时、版本 | Dispatcher |
+| `ask` | `session_id` | 问题、scope、mode、requested/effective mode、模型/提示版本、status、检索统计、evidence_ids、claims 数、artifacts、note | Runtime `persist` |
+| `verify` | 被核验对象 | target_type/ref、各维度检查、issues、warnings、报告哈希 | `provenance.verify` |
+| `forecast` | prediction/artifact | `run_id`、`as_of`、`delay`、`horizon`、模型/版本/参数、`input_hash`、`result_hash`、状态、warnings | `forecast.trend` |
+| `compare` | comparison/artifact | `run_ids`、窗口、`as_of`/`delay`、条件字段、覆盖、`result_hash` | `compare.conditions` |
+| `score` | score/artifact | `prediction_ref`、`truth_window`、指标、分母/排除数、配置哈希、配对摘要 | `forecast.score` |
+| `artifact` | `artifact_id`/revision | type、schema_version、revision、`data_hash`、tool/参数、run_ids/evidence_ids、`spec_source`、`flint_version`、`langsmith_run_id` | `artifact.create`/Builder |
+| `export` | 导出文件/artifact | `artifact_id`、format、文件 SHA、`renderer_version`、`flint_version`、provenance 引用 | `artifact.export` |
+| `review` | `review_id`/target | `reviewer`、verdict、reason、`form_json`、`human_reviews` 引用 | `review.create` |
+| `eval` | eval run | 数据集/真值哈希、候选配置、指标、分母、失败清单 | 本地评测 runner（评测区保存，不进运行时库） |
 
 > `run.ingest` 等普通工具调用写 `kind=tool`（`payload.tool` 记工具名）；`migration`/`index` 为维护类回执，由迁移/索引重建脚本写入，不进入问答链。
 
@@ -285,21 +285,7 @@ flowchart TD
 - `serve`/API 读取原件只按 DB 登记，不接受任意路径；存储句柄不暴露给节点；回执/claims 的写接口不提供直接 UPDATE/DELETE。
 - 不使用区块链/外部公证：本地追加式回执 + 内容哈希 + 原件只读 + 备份已满足毕设审计；备份与 Git 策略见 [08](08-data-and-contracts.md)。
 
-## 10. 当前状态（v0.1）
-
-| 能力 | 当前 v0.1 |
-| --- | --- |
-| 文献链 | `sessions/claims/citations/retrieval_log/receipts` 已实现；citation 经 `chunk_uid` 回查 `parse_versions`、`artifacts.sha256`、`sources`；尚无独立 `evidence_span`/`parse_units`/bbox |
-| trace | `provenance.trace_session`（CLI/HTTP）可用 |
-| verify | `provenance.verify_session`：重算 SHA、重读 `pages`、重抽页核对 quote；已可用；未按五维分级输出完整报告，未写 `verify` 回执 |
-| 回执 | 仅 `source_import` 与 `ask`；无 `parse`/`verify`/`tool`/`forecast`/`compare`/`score`/`artifact`/`export`/`review`/`eval` 回执，无 `langsmith_run_id` |
-| 工具调用/复核 | 无 `tool_calls`、无 `human_reviews`、无人工复核表单/API |
-| 数值/工件链 | 无 `science_*`、`output_artifacts`、导出 manifest/回执 |
-| 测试 | 7 个单元测试通过（导入/解析/检索/范围/引用/篡改检测/LLM 伪造引用回退）；无证据链全链、回执追加、人工复核与导出篡改测试 |
-
-当前差距、验收与风险以 [../../status.md](../../status.md) 为准；本仓库不把目标链描述为已实现。
-
-## 11. 验收条件
+## 10. 验收条件
 
 1. 每条有效 claim 的 trace 能返回 `claim → citation → evidence_span → chunk → parse_unit → parse_version → artifact SHA → source` 完整链；`trace` 不完整时返回 `trace_incomplete`，不伪造；文献与数值/工件链均可追到原件。
 2. `evidence_span` 的 quote 与原件/解析精确子串一致；跨页/跨 unit 拆条；重解析后旧 citation 仍指向旧 `parse_id`。
@@ -310,11 +296,11 @@ flowchart TD
 7. 低文本/OCR、越界引用、abstain、模型回退、trace 缺失、版本漂移、评分缺失分别按 7 节语义处理；不静默换源/换版本；未命中不推断为不存在。
 8. LangSmith 关闭/不可用时本地问答、回执与 verify 不受影响；不上传整篇 PDF、原始表全文与 sealed 真值；开发实验与最终 sealed 测试分离。
 9. 数值链：`output_artifact → provenance → run/observation/source` 与 `tool_call → receipt` 完整；as-of/delay 可见性、输入哈希、模型版本、评分分母与导出哈希可复核。
-10. 保留现有 7 个单测；新增证据链/回执/人工复核/导出/隔离测试；测试集只评不调参。
+10. 测试覆盖证据链、回执、人工复核、导出与隔离；测试集只评不调参。
 
-## 12. 与其他文档的关系
+## 11. 与其他文档的关系
 
 - 原件/解析/证据字段：[02 文献解析与证据](02-literature-evidence.md)；检索问答与引用校验：[10 RAG](10-rag-pipeline.md)。
 - 工具契约/回执写入点：[04 共用工具](04-shared-tools.md)；数值/时序与显式评分：[05 数值分析](05-numeric-analysis.md)。
 - 数据表/权限/备份：[08 数据与契约](08-data-and-contracts.md)；View Artifact/导出/表单：[09 View Artifact](09-view-artifacts.md)。
-- 观测与评测边界：[07 独立评测](07-evaluation.md)；会话/检查点与 LangSmith trace：[03 Runtime 与会话](03-runtime-session.md)；当前状态：[../../status.md](../../status.md)。
+- 观测与评测边界：[07 独立评测](07-evaluation.md)；会话/检查点与 LangSmith trace：[03 Runtime 与会话](03-runtime-session.md)；验收与风险：[../../acceptance.md](../../acceptance.md)。

@@ -1,7 +1,7 @@
 # 功能架构 03：LangGraph Runtime 与会话
 
 日期：2026-12-31  
-最终实现：**LangGraph** 单一 Runtime；FastAPI 为入口；会话/状态/预算/检查点/人工中断；模型只在 `plan_query`/`synthesize`；LangSmith trace。当前 v0.1 的 `qa.ask` 是薄基线（见 [../../status.md](../../status.md)）。
+最终实现：**LangGraph** 单一 Runtime；FastAPI 为入口；会话/状态/预算/检查点/人工中断；模型只在 `plan_query`/`synthesize`；LangSmith trace。
 
 ## 1. 职责
 
@@ -69,6 +69,3 @@ flowchart LR
 - 本地 `receipts`/evidence chain 仍是事实源；回执写 `langsmith_run_id`；测试真值不进 LangSmith 运行时可见数据集。
 - 关闭模型/无 Key 时：evidence 模式仍能运行；LangGraph 节点不依赖 DeepSeek。
 
-## 6. 与当前 v0.1 的关系
-
-当前 `qa.ask`（FTS5 + 证据摘录 + 可选 DeepSeek + trace/verify）作为 LangGraph 文献子图的基线行为；节点包装时保持输出/引用/回退等价，再替换为最终 RAG（10）。

@@ -1,7 +1,7 @@
 # 整体架构（最终目标）
 
 日期：2026-12-31  
-状态：**最终目标架构**；当前代码为 v0.1 文献证据闭环（已实现部分见 [../status.md](../status.md)）。
+定位：**最终目标架构**，作为开发、评审与验收的依据；验收条件与风险见 [../acceptance.md](../acceptance.md)。
 范围：整个 CO₂RR 科研智能体——交互与入口、FastAPI、LangGraph Runtime、功能服务、共用工具、数据/存储、输出/寻踪、评测隔离。
 
 ## 1. 系统定位
@@ -148,14 +148,14 @@ Open Notebook/CLI → POST /api/ask(question, scope, mode)
 
 - **安全/隐私**：本地优先；Zotero 只读；原始 PDF/SI 不整篇发外部；模型可关闭；secrets/数据不入 Git。
 - **可复现**：版本化 parse/模型/配置/种子；检索/重排确定性；LLM 输出记录 model/prompt/证据；评测固定样本。
-- **性能**：语料当前 146 篇/3,035 页/13,398 块，目标可扩 SI/源表；BM25+FAISS 本机可跑；bge-m3/reranker CPU 需实测延迟；索引可重建。
+- **性能**：语料 146 篇/3,035 页/13,398 块，可扩 SI/源表；BM25+FAISS 本机可跑；bge-m3/reranker CPU 需实测延迟；索引可重建。
 - **健壮性**：零命中/模型失败/文件缺失/哈希不符/越界引用都有明确状态；不静默回退/不换源。
 - **可测试**：对话/证据/数值/工件/评测均有契约与测试；现有 7 单测保留，新增迁移/解析/检索/Runtime/接口/工件/隔离测试。
 - **可扩展**：新增功能 = 功能架构 + 工具契约 + 数据表 + 测试 + 更新图/决策；不绕过 Runtime/工具。
 
-## 9. 当前实现与文档索引
+## 9. 文档索引
 
-- 当前 v0.1 已实现与目标差距：[../status.md](../status.md)。
+- 验收条件与风险：[../acceptance.md](../acceptance.md)。
 - 最终模块实现表：[../implementation/final-module-implementation.md](../implementation/final-module-implementation.md)。
 - 复用/二开总表：[../implementation/module-reuse-matrix.md](../implementation/module-reuse-matrix.md)。
 - 功能架构：[functional/](functional/)（01–10）；图：[diagrams/](diagrams/)；决策：[../decisions.md](../decisions.md)。
