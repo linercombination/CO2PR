@@ -21,7 +21,9 @@
 - **失败不删除**：verify 失败不自动删除 claim/citation/artifact；保留现场、标记问题、允许人工复核与追加新记录。
 - **不做**：不把 LangSmith 当事实源、不把自动字符串命中当语义验证、不把人工复核当真值、不引入区块链/外部公证。
 
-![文献证据链与回执](../diagrams/literature-evidence.png)
+![两类出处链、核验与回执](../diagrams/provenance.png)
+
+**图解读**：图自上而下分三部分：两条出处链从结论一路回查到原件 SHA 与来源，第一组由 `claim → citation → evidence_span → parse_unit → artifact SHA → source` 串起文献链，第二组由 `output_artifact → provenance → science_run → science_observation → artifact SHA → source` 串起数值链；第三部分并列 `verify`（完整性、源匹配、定位、解释、人工复核五个维度）、`receipts`、`human_reviews` 与 `trace_incomplete` 失败语义。图中两条链只画压缩后的主干，正文的完整路径还包含 chunk、parse_version 等节点；核验按维度分别报告，不合并为一个“已验证”，本地链缺失返回 `trace_incomplete`。字段、哈希与回执 payload 等细节以正文为准，图内不放说明块或字段清单。
 
 ## 2. 两类出处链
 

@@ -13,6 +13,8 @@
 
 ![交互与工作台](../diagrams/interaction.png)
 
+**图解读**：交互图按 1 至 3 自上而下阅读：请求沿 Open Notebook UI → FastAPI → LangGraph Runtime 进入后端，工作台侧呈现引用与证据、PDF 定位、trace 查看与 Artifact 交互。UI 不持有 RAG、证据或数值逻辑，也不直接读项目库与原件；保留服务承接 search、citation、PDF，事实与回执写入项目 SQLite，sealed 对运行时不可见。工作台能力与服务各自成组，不画在请求链路上，因此本图是请求、能力与边界的压缩视图。图中不展开字段、参数与错误码，相关细节见正文各节。
+
 ```mermaid
 flowchart LR
   U["研究者"] --> UI["Open Notebook 二开 UI<br/>Next.js/React：notebook · source · chat · citation · PDF · trace · verify · artifacts"]

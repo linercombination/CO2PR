@@ -19,7 +19,7 @@
 6. **评测隔离**：最终真值/人工标注只放本地 `evals/sealed`；运行时/检索/模型/LangSmith 数据集不可读；测试集只评不调参。
 7. **Open Notebook/LangSmith 等不是事实源**：Open Notebook 只做 UI；LangSmith 只做观测/开发集实验；本地 SQLite + 原件 + 证据链/回执为事实源；LangGraph checkpoint 独立库。
 8. **数据与秘密不入 Git**：`data/`、`artifacts/`、`evals/dev`、`evals/sealed`、`evals/runs`、`.env`、PDF/SQLite/API Key 不提交；`evals/runner/` 的评测代码入库（不含数据/真值）；PDF 不随仓库分发。
-9. **文档同步**：改架构/数据表/接口/选型时同步更新 `docs/architecture/*`、`docs/implementation/*`、`docs/decisions.md` 与 `docs/acceptance.md`，并在同一提交重新生成对应架构图（`scripts/draw_architectures.py`）。
+9. **文档同步**：改架构/数据表/接口/选型时同步更新 `docs/architecture/*`、`docs/implementation/*`、`docs/decisions.md` 与 `docs/acceptance.md`，并在同一提交更新对应架构图（可编辑源 `docs/architecture/diagrams/co2pr-architecture.drawio`，导出 PNG 放入同目录）。
 10. **开源复用**：允许直接依赖/二开开源项目（MinerU、Open Notebook、LangGraph、LangSmith、Flint、bge-m3、Ragas 等），保留归属与许可证声明；不把开源代码/架构说成自己从零实现。
 11. **文档定位**：所有文档是开发指导，不写进度或完成状态；验收条件作为完成标准。
 

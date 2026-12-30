@@ -28,6 +28,8 @@
 
 ![整体架构](diagrams/overall.png)
 
+**图解读**：整体图按 L1 至 L6 自上而下阅读：Open Notebook UI 与 CLI 经 FastAPI 进入 LangGraph Runtime，Runtime 调度 M01–M10 功能模块，再经确定性工具访问数据与隔离边界。入口链路以箭头表示，LangSmith 仅作旁路观测，sealed 真值位于运行时不可读的隔离域。功能模块、工具与存储之间的调用关系由分层位置表达，不逐条连线，因此本图是压缩后的分层总览。图中不展开字段、参数与错误码，相关细节见正文各节。
+
 ```mermaid
 flowchart TB
   subgraph L1["L1 交互与入口"]

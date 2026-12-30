@@ -32,6 +32,8 @@
 
 ![数据与存储](../diagrams/data.png)
 
+**图解读**：图自上而下分三层：事实源是只读原件（以 SHA 标识）与 SQLite 事实表，承载文献、数值与回执等权威记录；派生层的 pages/chunks、FTS5 与 FAISS 可由原件与解析版本按固定规则重建，不承担原始事实；第三层把 checkpoint、sealed 与 LangSmith 放在独立库或外部，彼此不混入业务事实。读图需注意 sealed 只与本地评测 runner 相连，Runtime 侧没有指向 sealed 的边，checkpoint 与 LangSmith 也不进入会话、claim、citation、回执的事实定义。图中只画存储分工与隔离关系，字段、schema 约束与错误细节以正文为准，图内不放说明块或字段清单。
+
 ```mermaid
 flowchart LR
   subgraph L1["原始事实（只读）"]

@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | 整体架构 | Agent 分层、入口/UI、Runtime、功能、工具、数据、输出、评测、边界 | [overall.md](overall.md) |
 | 功能架构 | 每个功能/子系统的职责、实现、数据/接口 | `functional/01–10` |
-| 架构图 | 整体、功能、交互、文献、RAG、Runtime、数值、评测、Artifact、数据 | `diagrams/*.png` |
+| 架构图 | 整体、模块总览、交互、文献、Runtime、共用工具、数值、寻踪、评测、Artifact、数据、RAG（2 总览 + 10 模块） | `diagrams/*.png`；源 [co2pr-architecture.drawio](diagrams/co2pr-architecture.drawio) |
 | 最终实现表 | 系统 S01–S13 + RAG R01–R16 的最终组件/参数/接口 | [../implementation/final-module-implementation.md](../implementation/final-module-implementation.md) |
 | 复用/二开总表 | 各模块自研/复用/二开与语料/外部候选 | [../implementation/module-reuse-matrix.md](../implementation/module-reuse-matrix.md) |
 | 验收与风险 | 最终验收条件、风险与交付检查 | [../acceptance.md](../acceptance.md) |
@@ -58,22 +58,28 @@ D Open Notebook UI → FastAPI → E LangGraph Runtime/会话（checkpoint、预
 | J 出处/工件 | 06、09 | evidence chain/verify/receipt + View Artifact/Flint + 导出 |
 | K/L 评测 | 07 | LangSmith dev + Ragas + 本地 sealed + 人工标注 |
 
-## 5. 架构图（全部重新生成）
+## 5. 架构图
 
-| 图 | 文件 | 用于 |
-| --- | --- | --- |
-| 整体架构 | [diagrams/overall.png](diagrams/overall.png) | overall.md / README |
-| 功能总览 | [diagrams/functions.png](diagrams/functions.png) | overall / 本索引 |
-| 交互与工作台 | [diagrams/interaction.png](diagrams/interaction.png) | 01 |
-| 文献/解析/证据 | [diagrams/literature-evidence.png](diagrams/literature-evidence.png) | 02 / 06 |
-| RAG 最终流水线 | [diagrams/rag.png](diagrams/rag.png) | 10 |
-| LangGraph Runtime | [diagrams/runtime.png](diagrams/runtime.png) | 03 |
-| 数值/时序 | [diagrams/numeric.png](diagrams/numeric.png) | 05 |
-| 评测/封存真值 | [diagrams/evaluation.png](diagrams/evaluation.png) | 07 |
-| View Artifact / Flint | [diagrams/artifacts.png](diagrams/artifacts.png) | 09 |
-| 数据/存储 | [diagrams/data.png](diagrams/data.png) | 08 |
+12 张图 = 2 张总览（整体架构、模块总览）+ 10 张模块实现图（M01–M10）。每张图只保留结构、节点与主干关系，字段、参数、错误枚举和验收细节写在对应文档正文；图下附“图解读”。
 
-图由 `scripts/draw_architectures.py` 生成；文档内同时保留 Mermaid 可编辑版本。
+| 页 | 图 | 文件 | 用于 |
+| --- | --- | --- | --- |
+| 01 | 整体架构 | [diagrams/overall.png](diagrams/overall.png) | [overall.md](overall.md) / README |
+| 02 | 模块总览 | [diagrams/functions.png](diagrams/functions.png) | overall / 本索引 / roadmap / 复用矩阵 |
+| 03 | M01 交互与工作台 | [diagrams/interaction.png](diagrams/interaction.png) | [01](functional/01-interaction-workspace.md) |
+| 04 | M02 文献解析与证据 | [diagrams/literature-evidence.png](diagrams/literature-evidence.png) | [02](functional/02-literature-evidence.md) / sources |
+| 05 | M03 Runtime 与会话 | [diagrams/runtime.png](diagrams/runtime.png) | [03](functional/03-runtime-session.md) |
+| 06 | M04 共用工具 | [diagrams/tools.png](diagrams/tools.png) | [04](functional/04-shared-tools.md) |
+| 07 | M05 数值与时序 | [diagrams/numeric.png](diagrams/numeric.png) | [05](functional/05-numeric-analysis.md) |
+| 08 | M06 寻踪与核验 | [diagrams/provenance.png](diagrams/provenance.png) | [06](functional/06-provenance-receipts.md) |
+| 09 | M07 独立评测 | [diagrams/evaluation.png](diagrams/evaluation.png) | [07](functional/07-evaluation.md) |
+| 10 | M08 数据与存储 | [diagrams/data.png](diagrams/data.png) | [08](functional/08-data-and-contracts.md) / data README |
+| 11 | M09 View Artifact | [diagrams/artifacts.png](diagrams/artifacts.png) | [09](functional/09-view-artifacts.md) / artifacts README |
+| 12 | M10 RAG 检索 | [diagrams/rag.png](diagrams/rag.png) | [10](functional/10-rag-pipeline.md) |
+
+- **可编辑源**：[co2pr-architecture.drawio](diagrams/co2pr-architecture.drawio)（Next AI Draw.io，多页）。改图在源文件中进行，再按页导出同名 PNG。
+- **文本版**：正文保留 Mermaid；图与 Mermaid 描述同一结构，细节以正文为准。
+- **图解读**：每张图下用 2–4 句说明主流程与关键边界；不把字段、参数、错误码堆进图里。
 
 ## 6. 阅读顺序
 
@@ -83,4 +89,5 @@ D Open Notebook UI → FastAPI → E LangGraph Runtime/会话（checkpoint、预
 4. [02-literature-evidence.md](functional/02-literature-evidence.md) + `literature-evidence.png`；
 5. [09-view-artifacts.md](functional/09-view-artifacts.md) + `artifacts.png`；[05-numeric-analysis.md](functional/05-numeric-analysis.md) + `numeric.png`；
 6. [07-evaluation.md](functional/07-evaluation.md) + `evaluation.png`；[08-data-and-contracts.md](functional/08-data-and-contracts.md) + `data.png`；
-7. 实现与验收：[final-module-implementation](../implementation/final-module-implementation.md)、[module-reuse-matrix](../implementation/module-reuse-matrix.md)、[acceptance](../acceptance.md)、[decisions](../decisions.md)。
+7. [04-shared-tools.md](functional/04-shared-tools.md) + `tools.png`；[06-provenance-receipts.md](functional/06-provenance-receipts.md) + `provenance.png`；
+8. 实现与验收：[final-module-implementation](../implementation/final-module-implementation.md)、[module-reuse-matrix](../implementation/module-reuse-matrix.md)、[acceptance](../acceptance.md)、[decisions](../decisions.md)。

@@ -135,9 +135,9 @@ flowchart TB
 
 ## D-010 文档结构：整体 + 功能 01–10 + implementation + 图
 
-- **决策**：文档结构固定为 `docs/architecture/`（整体 `overall.md` + 功能 01–10 + `diagrams/` 架构图）、`docs/implementation/`（最终模块实现表 S01–S13/R01–R16、模块复用/二开总表）、`docs/acceptance.md`（验收与风险）、`decisions.md`、`sources.md`、`roadmap.md`；根目录 `README.md`/`AGENTS.md` 为入口与协作规则。每篇功能文档保留可编辑 Mermaid 与统一生成的 PNG，不复设分期文档或开发计划文档。
+- **决策**：文档结构固定为 `docs/architecture/`（整体 `overall.md` + 功能 01–10 + `diagrams/` 架构图）、`docs/implementation/`（最终模块实现表 S01–S13/R01–R16、模块复用/二开总表）、`docs/acceptance.md`（验收与风险）、`decisions.md`、`sources.md`、`roadmap.md`；根目录 `README.md`/`AGENTS.md` 为入口与协作规则。每篇功能文档保留可编辑 Mermaid；PNG 统一从 `docs/architecture/diagrams/co2pr-architecture.drawio` 导出，不复设分期文档或开发计划文档。
 - **理由**：整体/功能/实现/决策/验收分层，读者可从任一入口定位；Mermaid 可编辑、PNG 可用于论文/组会；验收集中在一个文件，避免口径分散。
-- **边界/代价**：改架构/数据表/接口/选型需同步 `docs/architecture/*`、`docs/implementation/*`、`docs/acceptance.md`、`docs/decisions.md` 并重生成图；文档量增加，但比多套分期文档更可维护。
+- **边界/代价**：改架构/数据表/接口/选型需同步 `docs/architecture/*`、`docs/implementation/*`、`docs/acceptance.md`、`docs/decisions.md`，并更新 `co2pr-architecture.drawio` 后重新导出对应 PNG；文档量增加，但比多套分期文档更可维护。
 - **关联**：[architecture/README.md](architecture/README.md)、[overall.md](architecture/overall.md)、[final-module-implementation.md](implementation/final-module-implementation.md)、[acceptance.md](acceptance.md)。
 
 ## D-011 混合存储：数据库 + 文件系统
@@ -167,4 +167,3 @@ flowchart TB
 - **理由**：混合检索兼顾精确术语/数字与语义/跨语言；结构解析与 bbox/`evidence_span` 是可回查前提；RRF + rerank + MMR 在召回、精度、多样性间平衡；全部节点确定性、可记录，便于评测与复现；直接按最终方案实现，避免“先简后繁”的返工与口径漂移。
 - **边界/代价**：模型与索引带来 CPU 延迟与维护成本，需记录版本/参数；初始融合权重与 rerank 参数只按开发集调整；LangSmith 仅观测/开发集，本地回执与证据链是权威。
 - **关联**：[10 RAG 最终方案](architecture/functional/10-rag-pipeline.md)、[07 独立评测](architecture/functional/07-evaluation.md)、[module-reuse-matrix](implementation/module-reuse-matrix.md)、[acceptance.md](acceptance.md)。
-

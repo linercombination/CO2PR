@@ -100,7 +100,7 @@ CO2PR-Notebook/
 │   ├── acceptance.md        # 验收与风险
 │   ├── sources.md           # 语料/metadata
 │   └── roadmap.md           # 后续扩展与非目标
-├── scripts/                 # 语料重建、迁移、生成架构图
+├── scripts/                 # 语料重建与维护脚本
 ├── data/                    # SQLite、上传副本、FAISS/checkpoint（Git 忽略）
 └── artifacts/               # 导入报告、日志、导出（Git 忽略）
 ```
@@ -108,7 +108,7 @@ CO2PR-Notebook/
 ## 开发约定
 
 - 开发前先读 [AGENTS.md](AGENTS.md) 与对应功能文档；表/字段/接口/选型变更同步 `docs/architecture/*`、`docs/implementation/*`、`docs/decisions.md`，必要时更新 [验收与风险](docs/acceptance.md)。
-- 架构图由 [scripts/draw_architectures.py](scripts/draw_architectures.py) 生成，正文保留可编辑 Mermaid；改图后同提交重生成 PNG。
+- 架构图以 Next AI Draw.io 维护：可编辑源为 [docs/architecture/diagrams/co2pr-architecture.drawio](docs/architecture/diagrams/co2pr-architecture.drawio)，PNG 从该源文件按页导出，正文保留可编辑 Mermaid。改图后更新源文件并重新导出对应 PNG。
 - 文档只描述最终方案、契约、开发约束与验收条件，不写分期计划或进度状态；实现与文档不一致时先修文档再改代码。
 - 不修改 Zotero、原件与 sealed；不把整篇 PDF/原始表/真值发给模型或 LangSmith。
 

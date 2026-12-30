@@ -15,6 +15,8 @@
 
 ![文献解析与证据](../diagrams/literature-evidence.png)
 
+**图解读**：文献图按 1 至 4 自上而下阅读：Zotero、SI/源表与上传副本汇入带 SHA 的原件，经 MinerU/Poppler 生成 `parse_versions`、`parse_units` 与 `pages`，再由 `chunks` 经 `evidence_span`、`claims`、`citations` 到 `verify` 串起证据链。证据链在图中只画主链，正文的完整出处链还包含 chunk、parse_version 等环节，并回溯到原件 SHA 与来源。第 4 组虚线框列出原件只读、表格与图注独立、引用可定位等约束，它们贯穿来源、解析与证据链，不参与箭头链路。图中不展开字段、参数与错误码，相关细节见正文各节。
+
 ```mermaid
 flowchart TD
   Z["Zotero 只读 metadata + mapping/screening/results"] --> S["sources<br/>146 篇 + decision/reason/tags"]

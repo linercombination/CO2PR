@@ -32,6 +32,8 @@ View Artifact **不存原文、不存原始观测，也不替代 `evidence_span`
 
 ![View Artifact 与 Flint](../diagrams/artifacts.png)
 
+**图解读**：图分三段：确定性工具输出经 JSON 契约与 Schema 校验后写入 `output_artifacts`；`ArtifactRenderer` 按工件类型渲染 Flint 图表、表格与指标、表单与时间线、证据卡；需要改权威数值的交互回到后端重算，形成修订与版本，导出时一并写入回执。读图的关键边界是本地视图交互不改权威值，Renderer 只读工件与展示、Builder 是唯一写入 `output_artifacts` 的入口，LLM 只能写 `spec` 与标题、注释，不写 `data`。图中只保留生成、渲染与交互导出主干，字段、Schema 规则与错误细节以正文为准，图内不放说明块或字段清单。
+
 ```mermaid
 flowchart TB
   T["确定性工具<br/>run.query · forecast.trend · compare.conditions<br/>evidence.* · artifact.create"]

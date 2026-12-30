@@ -17,6 +17,8 @@
 
 ![数值分析功能架构](../diagrams/numeric.png)
 
+**图解读**：图按“入库—预测与产物—真值评分”自上而下阅读：作者源表经 `run.ingest` 进入 `science_*` 运行库；`run.query` 按 as-of 与 delay 只取可见历史，支持基线与 TSFM 预测及 `compare.conditions` 条件比较，结果落为 View Artifact；真值窗隔离存放，仅在显式 `forecast.score` 中用于事后评分并输出分母与分层指标。前两段不读取真值，评分也不回写预测，数值计算始终由确定性工具承担而不交给 LLM。图中只保留三条主干，字段、参数、指标口径与错误细节以正文为准，图内不放说明块或字段清单。
+
 ```mermaid
 flowchart TD
   SRC["作者原表 TXT/TSV/XLSX<br/>只读原件 · SHA-256"] --> ING["run.ingest<br/>原值 · 物理行 · 单位 · 缺失 · 事件/删失"]

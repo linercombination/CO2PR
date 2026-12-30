@@ -17,6 +17,8 @@
 
 ![Runtime](../diagrams/runtime.png)
 
+**图解读**：Runtime 图按 1 至 4 自上而下阅读：请求经载入会话、查询规划到路由，由文献问答、数值分析、通用会话三类任务子图处理，产出链为生成 → 校验 → 落库 → 输出。图中没有画从路由指向三个子图的箭头，具体路由规则与落点见正文；第 4 组列出检查点、人工中断、预算/停止与 LangSmith（旁路）等运行时保障。检查点保存执行状态，业务事实写入项目库，LangSmith 仅作旁路观测，它们与产出链并列而不是链上节点。图中不展开字段、参数与错误码，相关细节见正文各节。
+
 ```mermaid
 flowchart LR
   ENTRY["FastAPI /api/ask"] --> SM["Session Manager<br/>session_id/thread_id · scope · budget · status"]

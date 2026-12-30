@@ -12,7 +12,9 @@
 - **明确不开放**：任意 SQL、任意路径或 URL、shell、网络抓取、评测真值与评分答案。`evals/sealed` 对运行时、检索、模型与所有工具不可达（[07](07-evaluation.md)）。
 - **确定性与可审计**：同一工具版本、同一输入与同一数据快照应得到同一结果；每次调用留 `tool_calls` 与回执，结果带 evidence/artifacts/provenance。
 
-![工具在功能架构中的位置](../diagrams/functions.png)
+![共用工具调用链与工具目录](../diagrams/tools.png)
+
+**图解读**：工具图按 1 至 3 自上而下阅读：节点调用依次经过 allowlist、schema 校验与预算/超时检查，再进入工具执行并返回 envelope 与回执；工具目录按来源·解析、检索·证据、寻踪·回执、运行·评分、工件·复核五组列出。调用链中模型不选工具，Dispatcher 按节点 allowlist 收口；工具不读 sealed、原件只读，写操作以回执留痕。调用链只画主路径的先后顺序，底部虚线框是贯穿调用的约束，不构成箭头节点。图中不展开字段、参数与错误码，相关细节见正文各节。
 
 ```mermaid
 flowchart LR
