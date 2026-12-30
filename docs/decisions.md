@@ -69,6 +69,13 @@
 - **边界/风险**：Flint 的 Python port 未发布，后端 Python 不直接依赖；由前端/Node helper/MCP 编译或后端只存 spec，前端 Flint 渲染；先 PoC 多序列 FE、Nyquist 散点、误差棒/对比图，若个别科学图不支持则对该类型回退 ECharts/Vega-Lite，不整体换框架；语义交互（hover/brush）用 Flint，会改变权威数值的 as-of/筛选交互必须回调后端重算。
 - **关联**：`docs/architecture/functional/09-view-artifacts.md`、`docs/development-plan.md` M11、[flint-chart](https://github.com/microsoft/flint-chart)。
 
+## D-014 RAG 最终方案（不分阶段）
+- **背景**：用户明确“我们是 agent 开发，不需要分阶段，只需要最终最优方案”。此前 R0–R3 的分阶段表述改为最终目标架构。
+- **决策**：采用混合检索最终方案：MinerU 结构解析/chunk（约 250–450 词，表格/图注独立）→ SQLite FTS5 BM25 + bge-m3/FAISS dense（各 top 100）→ RRF(k=60) → bge-reranker-v2-m3（top 40）→ MMR/每篇≤3/多篇覆盖 → 父块/章节扩窗与 evidence_span → 6–8 条证据/4–6k tokens → evidence 模式或 DeepSeek claims JSON（evidence_id 强绑定/无效丢弃/回退 abstain）→ 本地 trace/verify/回执 + LangSmith trace；复杂问题由 LangGraph 有界多跳/跨篇子图；数值/时长计算路由 run store/工具 + View Artifact；LangSmith + Ragas 做 dev 评测，最终测试本地 sealed。
+- **不做**：纯向量 RAG、黑盒 RAG 框架作核心、LLM 选证据/算数值、把整篇 PDF 给模型；不分 R0/R1/R2 阶段。
+- **关联**：`docs/architecture/functional/10-rag-pipeline.md`（最终方案）、`docs/module-reuse-matrix.md`、`docs/development-plan.md`。
+
+
 
 
 

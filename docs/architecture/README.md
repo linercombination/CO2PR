@@ -37,7 +37,7 @@
 | 07 | [独立评测与封存真值](functional/07-evaluation.md) | K、L | ⬜ 规划（当前只有单元测试） | 封存真值/人工标注、评测协议、指标、隔离 |
 | 08 | [数据与契约](functional/08-data-and-contracts.md) | C（全量） | ✅ 文献表已实现；运行/评测表规划 | 一个项目库的表结构、文件存储、ID/哈希、版本与迁移 |
 | 09 | [View Artifact（交互式输出工件）](functional/09-view-artifacts.md) | J、I、前端 | ⬜ 规划（Flint 已选定） | 模型/工具输出 JSON → 前端渲染交互图表/表单/时间线/证据卡；Flint 选型、provenance、导出、数字化 |
-| 10 | [RAG / 检索问答（拆细）](functional/10-rag-pipeline.md) | H、I、C | R0 部分实现；R1–R3 规划 | 16 个子模块：切块、过滤、查询理解、BM25/向量、融合、重排、多样性、上下文、生成、引用、失败、多跳、表格/SI、评测 |
+| 10 | [RAG / 检索问答（最终方案）](functional/10-rag-pipeline.md) | H、I、C | 最终方案（FTS5/证据摘录为已实现基础） | 16 个子模块：切块、过滤、查询理解、BM25+dense、RRF、rerank、多样性、上下文、生成、引用、失败、多跳、表格/SI、评测 |
 
 ## 4. 用户流程 A–L 对照
 

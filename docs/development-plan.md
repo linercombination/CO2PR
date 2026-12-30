@@ -2,6 +2,7 @@
 
 日期：2026-12-31  
 状态：**开发基线 v0.2**（选型已定，代码尚未按此重构；现有 MVP 继续可用）  
+说明：RAG 最终方案已改为不分阶段的终态设计，见 [10-rag-pipeline.md](architecture/functional/10-rag-pipeline.md) 与 D-014；本文中的 P0–P3 仅作开发排期参考，不代表方案分阶段。
 关联：[整体架构](architecture/overall.md)、[RAG 功能架构 02](architecture/functional/02-literature-evidence.md)、[Runtime 03](architecture/functional/03-runtime-session.md)、[评测 07](architecture/functional/07-evaluation.md)、[数据 08](architecture/functional/08-data-and-contracts.md)
 
 ## 1. 已定技术栈
@@ -30,8 +31,8 @@
 | M01 | 数据与契约 v2 | 文献表已实现 | 迁移：artifact 增加 kind/media_type/version/license/source_ref/zotero_attachment_key；新表 `artifact_source`、`parse_units`、`evidence_span`、`science_run/source/observation`、`output_artifacts`、`tool_calls`、`langsmith_run_id`（receipt/session）；迁移脚本 + 备份 | — | 现有 146 篇/会话/引用不丢；旧回执可读；schema_version=2；迁移测试 | P0 |
 | M02 | 原件与 SI/源表导入 | 146 正文；Zotero 只读 | 通用 artifact 导入（role=main/si/source_data/figure）；导入本机 SI PDF/XLSX/CSV/TXT；去重 SHA；来源/版本/许可/回执；SI 可用 MinerU/Poppler 解析入索引 | M01 | SI 文件有记录、可追溯、可按 role 过滤；不覆盖/不改原件；重复 SHA 幂等 | P1 |
 | M03 | MinerU 适配器 | Poppler 页文本 | `parser='mineru'`：章节/段落/表格/图注/公式/bbox；映射 parse_units；页/块/单元格锚点；版本/配置/覆盖率/OCR 标记；Poppler 回退；独立 Python 环境（建议 3.12） | M01 | 5–10 份 SI/表格样本对比 Poppler；表格/图注锚点可回查；解析失败可回退/重试 | P0–P1 |
-| M04 | 结构感知切块与索引 | 900 字符段落块、FTS5 | 以 parse_units 生成 retrieval chunks（约 200–450 词，表格独立、图注独立、section_path）；evidence_span；metadata 过滤；保持 FTS5；R1 加 embedding + vector | M01/M03 | R0 评测集 Recall 不降；引用精确子串/页码/锚点可 verify；索引可重建 | P0–P1 |
-| M05 | 检索/融合/重排/上下文 | FTS5 + 别名 + 确定性重排 | R0 保留；R1 加 dense + RRF + cross-encoder rerank（bge-m3/multilingual-e5 + bge-reranker-v2-m3 候选）；per-paper 上限、MMR、数值/时长 proximity；证据扩窗与预算 | M04 | R0/R1 对比：Recall@k、引用支持、延迟；有提升才保留 dense/rerank | P1 |
+| M04 | 结构感知切块与索引 | 900 字符段落块、FTS5 | 以 parse_units 生成 retrieval chunks（约 250–450 词，表格/图注独立、section_path）；evidence_span；metadata 过滤；保留 FTS5；加 bge-m3 embedding + FAISS（最终方案） | M01/M03 | 引用精确子串/页码/锚点可 verify；索引可重建；最终 RAG 评测基线 | P0–P1 |
+| M05 | 检索/融合/重排/上下文 | FTS5 + 别名 + 确定性重排 | 最终采用 FTS5 BM25 + bge-m3/FAISS dense（各 top 100）→ RRF(k=60) → bge-reranker-v2-m3（top 40）→ MMR/每篇≤3/多篇覆盖 → 证据扩窗；保留数值/时长 proximity | M04 | 按最终 RAG 方案验收：Recall@k、引用支持、弃答、verify、延迟 | P1 |
 | M06 | 生成/引用/核验 | 证据摘录 + 可选 DeepSeek；trace/verify | 统一 claims JSON schema；evidence_id 强绑定；多篇/比较输出；abstain；中文回答/英文引用；`evidence_span` 落库；verify 覆盖新锚点；LangSmith trace id 入回执 | M01/M05 | 无有效证据不生成 claim；verify 通过；伪造引用被丢弃；翻译/摘要可追溯 | P0–P1 |
 | M07 | LangGraph Runtime | 薄 `qa.ask` | `load_session → route → literature/trend/compare → tool nodes → synthesize/evidence → validate → persist → finalize`；State/预算；`langgraph-checkpoint-sqlite`；thread_id=session_id；工具注册/allowlist；不读评测真值 | M01/M06 | 当前 `ask` 行为等价回归；图可 checkpoint/resume；LangSmith trace 完整；工具/预算可审计 | P0 |
 | M08 | FastAPI 后端 | 标准库 HTTP server | 用 FastAPI 收口现有接口：`/api/ask`、`/api/session`、`/api/sources`、`/api/source`、`/api/trace`、`/api/verify`、`/pdf/<sha>`、`/api/upload`；新增 `/api/artifacts`、`/api/review`、`/api/health`；OpenAPI；错误语义保持一致 | M07 | CLI/现有 UI 兼容；Open Notebook 能调用；并发/错误处理；接口契约测试 | P0 |
@@ -74,14 +75,16 @@
 ### P3：扩展（时间允许再做）
 - 多笔记本/协作（Open Notebook 能力）、可选多 Agent/子图、RUL/失稳风险、WebPlotDigitizer 类曲线数字化、向量混合进一步调优、更多 SI/源数据。
 
-## 5. RAG 开发细化（R0–R3）
+## 5. RAG 最终方案（不分阶段）
 
-| 阶段 | 开发项 | 产出/验收 |
-| --- | --- | --- |
-| **R0** | 保留 FTS5；MinerU parse_units；结构感知 chunk；scope/metadata 过滤；数值/时长约束解析；evidence_span；30 条 dev 问题 + 基线 | Recall@k、citation support、abstain、verify 基线；无向量也能用 |
-| **R1** | embedding（先评 bge-m3 / multilingual-e5-base）；向量存 SQLite-vec/FAISS；RRF；rerank（bge-reranker-v2-m3 候选）；可选 LLM query rewrite/翻译 | 在 dev 集上优于 R0 才保留；记录延迟/成本；中文问题明显改善 |
-| **R2** | LangGraph 多跳/跨篇子图；每篇覆盖；表格/图注/SI 检索；numeric 路由；View Artifact | 多篇比较每题有每篇证据；数值题走工具；图表/表单可交互且可追溯 |
-| **R3** | LangSmith experiments、Ragas、封存测试、Agent 对照；失败分析 | 独立测试集一次评价；报告含分母/失败清单；不把测试集写回/调参 |
+最终方案见 [10-rag-pipeline.md](architecture/functional/10-rag-pipeline.md) 与 [D-014](decisions.md)：
+
+- MinerU 结构解析/chunk（约 250–450 词；表格/图注独立）→ SQLite FTS5 BM25 + bge-m3/FAISS dense（各 top 100）→ RRF(k=60) → bge-reranker-v2-m3（top 40）→ MMR/每篇≤3/多篇覆盖 → 父块/章节扩窗 + evidence_span → 6–8 条证据/4–6k tokens。
+- 查询理解：LangGraph `plan_query`（规则+LLM：语言/意图/数值约束/查询改写/子查询）；LLM 只用于召回规划和最终归纳。
+- 生成：evidence 模式或 DeepSeek claims JSON（evidence_ids 强绑定、无效丢弃、回退/abstain）；数值/时长计算路由 run store/工具 + View Artifact。
+- 评测：30–50 条冻结问题；LangSmith dev experiments + Ragas + 自定义 citation/abstain 指标；最终测试本地 `evals/sealed`。
+
+不再使用 R0/R1/R2 分阶段表述；此前阶段仅作开发排期参考。
 
 ## 6. 接口与数据契约（初版）
 
