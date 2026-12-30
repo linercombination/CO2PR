@@ -1,96 +1,76 @@
-# 功能架构 01：交互与工作台（入口）
+# 功能架构 01：交互与工作台
 
 日期：2026-12-31  
-状态：✅ CLI 与本地 Web 已实现；HTTP API / MCP / 多用户工作台 ⬜ 规划。  
-对应流程图：**A（上传/输入）**、**D（CLI 或后续工作台）**。  
-整体关系：见 [../overall.md](../overall.md)；本功能只做交互，不承载检索/证据/数值逻辑。
+最终实现：**Open Notebook 二开前端** + 我们的 **FastAPI** 后端；保留 citation/trace/PDF 服务与 View Artifact 渲染。当前 v0.1 的临时单页 Web 仅作过渡，状态见 [../../status.md](../../status.md)。
 
 ## 1. 职责边界
 
-- 接收用户输入：问题、范围（scope）、模式（evidence/llm/auto）、上传 PDF、筛选/查看来源。
-- 调用 Runtime，不直接读数据库/原件；唯一例外是 `/pdf/<sha>` 只读服务（校验 DB 中存在该 artifact 后返回原件字节，支持 Range，供浏览器按页查看）。
-- 展示结果：答案、claims、引用卡片、页码、原文片段、DOI、来源详情、出处链、核验结果。
-- 不负责：检索排序、证据选择、模型归纳、数值计算、评测真值读取。
+- UI 层只负责：笔记本/来源浏览、范围选择、提问、答案与引用展示、PDF 跳页、trace/verify 视图、View Artifact 渲染、人工复核表单、上传/导入入口。
+- 不持有 RAG/证据/数值逻辑；不直接读 SQLite/原件；不把 Open Notebook 自带 RAG/向量库/数据库当事实源。
+- 后端由我们的 FastAPI 提供；所有事实与回执写项目 SQLite；Open Notebook 只做 UI。
 
-## 2. 组件图
+## 2. 架构图
+
+![交互与工作台](../diagrams/interaction.png)
 
 ```mermaid
-flowchart TD
-  U["研究者"] --> CLI["CLI · python -m co2pr_nb<br/>init/import-zotero/add/status/list/ask/trace/verify/serve"]
-  U --> WEB["Web 工作台（单页，无构建）<br/>文献库 · 范围 · 提问 · 引用 · 核验 · 上传"]
-  WEB --> API["本地 HTTP 服务 co2pr_nb/server.py<br/>/api/status · /api/sources · /api/ask · /api/session · /api/trace · /api/verify · /api/upload"]
-  CLI --> RT["Runtime（当前为 qa.ask / 命令分发）"]
-  API --> RT
-  RT --> TOOLS["共用本地工具 / 功能服务"]
-  TOOLS --> DB[("SQLite 项目库")]
-  TOOLS --> FILES["原件文件（只读）"]
-  API --> PDF["/pdf/<sha> 只读服务<br/>仅服务已入库 artifact，支持 Range"]
-  PDF --> FILES
-  API --> UI["index.html（静态单页）"]
+flowchart LR
+  U["研究者"] --> UI["Open Notebook 二开 UI<br/>Next.js/React：notebook · source · chat · citation · PDF · trace · verify · artifacts"]
+  UI --> API["我们的 FastAPI 后端"]
+  API --> LG["LangGraph Runtime"]
+  LG --> CORE["证据/检索/数值/Artifact 服务"]
+  API --> PDF["/pdf/<sha> 只读原件服务（Range）"]
+  UI --> ART["ArtifactRenderer<br/>Flint chart · 表格 · JSON Schema 表单 · 时间线 · 证据卡"]
+  ART --> API
+  API --> DB[("SQLite 项目库 / 回执 / output_artifacts")]
 ```
 
-## 3. CLI 契约（已实现）
+## 3. 最终接口
 
-| 命令 | 作用 | 关键参数 |
+| 方法与路径 | 作用 | 输出/说明 |
 | --- | --- | --- |
-| `init` | 初始化 SQLite schema | `--db` |
-| `import-zotero` | Zotero 映射/台账导入 146 篇（SHA 校验 + 解析） | `--db --mapping --screening --zotero-db --results [--limit] [--no-parse] [--report]` |
-| `add` | 上传/添加单个 PDF（复制到 `data/sources/`） | `--db FILE [--title --doi --authors --year --venue]` |
-| `status` | 语料/解析/metadata/LLM 状态 | `--db` |
-| `list` | 来源列表（可按 decision/search 过滤） | `--db [--decision] [--search] [--json]` |
-| `ask` | 提问（默认 auto：无 Key 走证据摘录） | `--db QUESTION [--scope] [--mode] [--json]` |
-| `trace` | 查看会话出处链 | `--db --session [--json]` |
-| `verify` | 重算哈希 + 重读原文页核对引用 | `--db [--session] [--limit] [--json]` |
-| `serve` | 启动本地 Web 工作台 | `--db [--host] [--port]` |
+| `POST /api/ask` | 提问 | `{question, scope, mode}` → `{session_id,status,mode,answer,claims,citations,artifacts?,retrieval,note,langsmith_run_id}` |
+| `GET /api/session/<id>` | 会话回放 | 答案/claims/citations/artifacts |
+| `GET /api/trace/<id>` | 出处链 | claim→citation→evidence_span→parse→SHA→source |
+| `POST /api/verify` | 核验引用/工件 | `{target_type, target_ref, levels?}` → 重算 SHA、重读/重抽页、quote/bbox 校验；写 `verify` 回执 |
+| `GET /api/sources?q=&decision=` | 来源列表 | 文献/角色/解析状态/PDF URL |
+| `GET /api/source/<id>` | 单篇详情 | metadata、摘要、decision/reason、解析/原件/哈希 |
+| `POST /api/upload?filename=&title=` | 上传 PDF/SI/源表 | 只读原件→副本/SHA→artifact→解析/回执 |
+| `GET /api/artifacts`、`GET /api/artifacts/<artifact_id>?revision=` | View Artifact 读取 | 列表/按 `(artifact_id, revision)` 返回 data/spec/provenance；带哈希校验 |
+| `POST /api/artifacts/<artifact_id>/recompute` | 权威重算 | `{expected_revision, params}` → 调后端工具重算 → 新 revision/artifact + 回执；前端不自行算权威值 |
+| `POST /api/review` | 人工复核 | claim/artifact 的 human_verified/disputed；写 human_reviews |
+| `GET /pdf/<sha>` | 只读 PDF | 仅 DB 中 artifact；支持 Range；`#page=N` 跳页 |
+| `GET /api/health` | 健康检查 | 组件状态（DB/FAISS/LangSmith/MinerU） |
 
-## 4. HTTP API（已实现，本地 127.0.0.1）
+保留现有 CLI（init/import-zotero/add/status/list/ask/trace/verify/serve）或改为调用 FastAPI；不改变数据契约。
 
-| 方法与路径 | 作用 | 说明 |
-| --- | --- | --- |
-| `GET /` | 单页工作台 | `co2pr_nb/web/index.html`，无外部静态资源 |
-| `GET /api/status` | 统计与 LLM 状态 | sources/pages/chunks/metadata/parse_status |
-| `GET /api/sources?q=&decision=` | 来源列表 | 标题/作者/DOI/期刊/筛选/解析状态/PDF URL |
-| `GET /api/source/<source_id>` | 单篇详情 | 作者、年份、期刊、DOI、摘要、decision/reason、解析/原件/哈希 |
-| `POST /api/ask` | 提问 | JSON：`{question, scope, mode}` → 同 CLI JSON 返回 |
-| `GET /api/session/<session_id>` | 读取已持久化会话 | 重载答案与引用 |
-| `GET /api/trace/<session_id>` | 出处链 | claim → citation → chunk → parse → sha → 来源 |
-| `GET /api/verify/<session_id>` | 核验引用 | 哈希 + 存储文本 + 当前 Poppler 重抽页 |
-| `GET /pdf/<sha256>` | 只读 PDF | 仅 DB 中已登记 artifact；`#page=N` 跳页；支持 Range 206 |
-| `POST /api/upload?filename=&title=` | 上传 PDF | 仅接受 `%PDF-`，≤60 MB 请求；服务端复制到 `data/sources/<sha>.pdf` 并解析 |
+兼容说明：v0.1 临时单页服务当前提供 `/api/status`、`GET /api/verify/<id>`、`GET/POST` 之上的旧接口等；FastAPI 迁移时保留只读兼容路由/别名（如 `/api/status` → `/api/health`、`GET /api/verify/<id>`），新的核验/工件重算以本表 POST 契约为准，避免破坏已有工作台与脚本。
 
-## 5. 交互流程
+## 4. 交互流程
 
-1. **打开工作台**：拉取 `/api/status` 与 `/api/sources`，渲染统计、decision 过滤、来源列表。
-2. **选范围**：`all/core/topic/method/background` 或点击单篇后“只用此篇提问”（`source:<id>`）；范围显示在顶栏并随请求提交。
-3. **提问**：`POST /api/ask`；等待期间显示检索/核对状态；返回后显示模式（证据摘录/AI 归纳）、状态（已回答/部分/证据不足）、答案文本与引用卡片。
-4. **读证据**：引用卡片展示标题/作者/年份/期刊/页码/DOI/原文片段；可复制原文片段、打开原文对应页；回答下方可“查看出处链”“核验引用”。
-5. **看来源**：点击侧栏条目 → 单篇详情（metadata、摘要、筛选理由、解析质量、SHA、原件位置、PDF 打开、限定此篇提问）。
-6. **上传**：文件选择器 → `POST /api/upload` → 服务端校验/保存/解析 → 刷新列表；重复 SHA 返回 `duplicate`。
+1. Open Notebook 侧栏展示来源/笔记本；来源列表来自 `/api/sources`；单篇详情来自 `/api/source/<id>`。
+2. 提问：`/api/ask`（scope/mode）；展示答案、claims、引用卡片（标题/作者/年份/页码/DOI/quote）、回答状态（ answered/partial/evidence_only/insufficient_evidence）、LangSmith trace 链接。
+3. 引用卡片：打开原文对应页（`/pdf/<sha>#page=N`）、查看出处链/核验引用；引用高亮由 evidence_span 的 page/bbox/char 提供。
+4. 数值/图表：返回 artifact_id → ArtifactRenderer 用 Flint 渲染交互图；as-of/delay/筛选等交互回调 `POST /api/artifacts/<artifact_id>/recompute` 由后端工具重算；导出 PNG/SVG/CSV + provenance。
+5. 人工复核：View Artifact 表单（JSON Schema）提交到 `/api/review`，写 `human_reviews` 与 `verification`。
+6. 上传/导入：Open Notebook 添加来源或上传接口 → artifact 入库（main/SI/source_data/figure）→ 解析/索引/回执。
+
+## 5. 与 Open Notebook 的集成边界
+
+- **只 fork 前端**（Next.js/React）；API client 指向我们的 FastAPI；保留 Open Notebook 的 notebook/source/chat UI 作为壳。
+- 不接它的 RAG/向量库/数据库为事实源；不运行它的后端作为第二业务后端（如需要，只作为 UI 适配层，最终以我们的 FastAPI 为准）。
+- 自定义组件：citation 卡片、PDF 跳页、trace/verify、ArtifactRenderer（Flint/表格/表单/时间线/证据卡）、范围/筛选。
+- 映射：Open Notebook 的 notebook/source/chat 对象映射到我们的 `sources/sessions/claims/citations`；不复制事实。
+- 集成验收：来源→提问→引用→PDF→trace/verify 全链路；Open Notebook 默认 RAG 不参与回答；同一 `/api/ask` 返回与 CLI 一致。
 
 ## 6. 安全与边界
 
-- 服务默认只绑定 `127.0.0.1`；无认证、无多用户；不应暴露到公网。
-- `/pdf/<sha>` 只按 DB 登记的 SHA 查找，不接受任意路径；上传以 `%PDF-` 开头校验，文件名清洗；无动态 HTML 注入（前端 `esc()` 转义）。
-- 不把整篇 PDF 发给模型；模型请求只由 Runtime 的模型网关发往 DeepSeek（如启用）。
-- 上传副本存 `data/sources/`，原始上传文件不被修改；`data/`、`artifacts/` 不入 Git。
-- 当前无 CSRF/限流/会话认证；本地单用户假设。
+- 本地/受控部署；生产使用需加认证/限流；当前原型不暴露公网。
+- `/pdf/<sha>` 只按 DB artifact 查找，不接受任意路径；上传校验 PDF/文件类型与大小；前端转义 PDF 文本（不可信数据）。
+- 不把整篇 PDF/评测真值传给模型或 LangSmith；LangSmith trace 只记录必要片段/问题/模型 IO。
+- `data/`、`artifacts/`、`evals/dev`、`evals/sealed`、`evals/runs`、`.env` 不入 Git（`evals/runner/` 代码入库）。
 
-## 7. 当前状态与待完善
+## 7. 状态
 
-| 能力 | 状态 | 说明 |
-| --- | --- | --- |
-| CLI 9 命令 | ✅ | `python -m co2pr_nb` |
-| 本地 Web 工作台 | ✅ | 来源/范围/提问/引用/原文/出处链/核验/上传 |
-| PDF Range 服务 | ✅ | 浏览器内打开对应页 |
-| 会话历史列表/回放 UI | ⬜ | 后端已有 sessions/`/api/session`，前端仅当前对话 |
-| 多笔记本/项目隔离 | ⬜ | 当前单库单工作台 |
-| HTTP API/MCP/外部工作台 | ⬜ | 设计上复用 Runtime 契约，不改核心 |
-| 认证/权限/限流 | ⬜ | 本地单用户原型 |
-| 引用在 PDF 内高亮 | ⬜ | 当前只跳转到页，不做坐标高亮 |
-| 流式回答/长任务 | ⬜ | 当前同步请求；长数值任务未来需任务编号/进度 |
-
-## 8. 与整体架构的接口
-
-- 入口只依赖 Runtime 的请求/响应契约（`question/scope/mode` → `session_id/status/mode/answer/claims/citations`）；不直接依赖检索/模型实现。
-- 当前 CLI 的 `import/add/status/list/trace/verify` 直接调用功能函数/DB 查询；未来统一到 Runtime/工具契约；Web 的 ask/trace/verify 已通过 Runtime/功能函数。
-- 任何新前端必须复用同一 Runtime；不得在客户端实现检索/证据选择或直接读 SQLite。
+- 当前 v0.1：自研单页（文献库/提问/引用/PDF/trace/verify/上传）；CLI；见 [../../status.md](../../status.md)。
+- 最终：Open Notebook fork + ArtifactRenderer + FastAPI；尚未实现。

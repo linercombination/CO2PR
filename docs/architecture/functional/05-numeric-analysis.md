@@ -1,113 +1,242 @@
-# 功能架构 05：数值分析（趋势预测与条件比较）
+# 功能架构 05：数值分析：趋势预测与条件比较
 
 日期：2026-12-31  
-状态：⬜ **规划**。本仓库**尚未实现**数值运行库、趋势预测/条件比较工具；旧仓库有 Weseler/PiperION 等研究基础，但不在本仓库声称已完成。  
-对应流程图：**F（趋势预测）**、**G（条件比较）**，以及 **C 的 science_run/observation**。  
-整体关系：见 [../overall.md](../overall.md)；Runtime 见 [03](03-runtime-session.md)；工具见 [04](04-shared-tools.md)；数据见 [08](08-data-and-contracts.md)。
+定位：**最终目标方案**——面向 CO₂RR 稳定性运行时序的确定性运行库、基线/零样本预测、条件比较与显式事后评分；数值不由 LLM 计算，预测不读未来与真值。当前 v0.1 尚未实现本节任何数值能力，见 [../../status.md](../../status.md)。  
+关联：[04 共用工具](04-shared-tools.md)、[03 Runtime 与会话](03-runtime-session.md)、[06 寻踪、回执与核验](06-provenance-receipts.md)、[07 独立评测](07-evaluation.md)、[08 数据与契约](08-data-and-contracts.md)、[09 View Artifact](09-view-artifacts.md)；整体位置见 [../overall.md](../overall.md)。
 
 ## 1. 目标与边界
 
-- 目标：在材料、器件、工况明确且可追溯的前提下，用**早期运行信号**预测后续性能保持/失稳风险，并比较不同条件/运行；为毕业论文提供可复现的基线、对照与评价。
-- 输入：作者原始 TXT/TSV/XLSX 运行表（原值、时间列、值列、单位、缺失、运行身份），以及文献/来源关联。
-- 输出：预测值/区间、比较摘要、评分、图表、回执；不输出“最优条件/因果/普适预警”的越界结论。
-- **不**从论文图读数冒充原表；**不**把作者报告值与原始观测混用；**不**把计划结束/数据中断/缺失当作失效；**不**用运行时长硬造失效标签。
+**目标**：在材料、器件、工况与数据来源可追溯的前提下，用**早期运行信号**预测未来性能保持/衰减趋势，比较不同运行与条件；为毕业论文提供可复现的基线、对照、评分与可回查工件。
 
-## 2. 功能架构图
+- 研究对象：CO₂RR 稳定性运行时序，例如 FE、电流/电流密度、电位、产物分布随时间或电荷的变化；预测口径默认是“目标时刻的实测样本均值”，不偷换为时间加权平均、失效概率或剩余寿命。
+- **无 CO₂RR 预训练时序模型**：不声称拥有或使用 CO₂RR 领域预训练模型；主用模型为零样本基础模型，领域语料只用于选型/评价参考。
+- **不交给 LLM**：DeepSeek 只做 query planning（解析 run、as-of、delay、horizon、模型等约束并改写）与受约束的文字说明；不计算数值、不选预测行、不读真值、不决定评分。图表的数据由工具产出，LLM 最多写 `chart_spec`/注释（[09](09-view-artifacts.md)）。
+- **边界**：不从论文图读数冒充原始观测（数字化结果另存 `digitized_*` artifact 并人工确认，不作为 `science_observation`）；不把作者报告值与原始运行表混用；不把计划结束、数据中断或缺失当作失效；不用运行时长硬造失效标签；不做因果、最优条件或普适预警结论。
+- **本机来源**：Weseler/PiperION 作者 TXT 可只读导入，如 `E:\CO2PR\data\raw\weseler-18391326\FE_PiperION.txt`、`Pot_PiperION.txt`、`ProcParam_PiperION.txt`；旧仓库只读归档，不作为本仓库新验收结果。
+- **语料参考**：时序基础模型与对比见 F0631/F0590/F0598/F0662 等；领域 EIS/DRT 参考 F0184/F0110/F0030（无公开代码，只作特征与评价设计参考）；F0588 电池退化、F0664 航空 RUL 有代码，但数据与任务不同，**不可直接迁移为 CO₂RR 结论**。
 
 ![数值分析功能架构](../diagrams/numeric.png)
 
 ```mermaid
 flowchart TD
-  A["作者原表 TXT/TSV/XLSX<br/>原值 · 物理行 · 表头"] --> B["run.ingest<br/>原值不可改 · 显式单位映射 · 缺失标记"]
-  B --> C["science_run / science_source / science_observation<br/>run_id · study · condition · device · product · t · raw_value · value"]
-  C --> D["run.query（as-of / delay 可见行）"]
-  D --> E["forecast.trend<br/>末值/早期均值/趋势基线…"]
-  D --> F["compare.conditions<br/>同窗逐运行汇总 · 覆盖 · 网格差异"]
-  E --> G["forecast_result / 回执<br/>as-of · delay · 窗口 · 输入哈希 · 模型版本 · 原始/裁剪值"]
-  F --> H["comparison_result / 回执"]
-  G --> I["forecast.score（显式事后）<br/>读取 truth_window · 配对实际行"]
-  C --> I
-  G --> J["chart.render / 结果导出"]
-  H --> J
-  I --> J
-  J --> K["独立评测（只读导出回执 + 封存真值）"]
+  SRC["作者原表 TXT/TSV/XLSX<br/>只读原件 · SHA-256"] --> ING["run.ingest<br/>原值 · 物理行 · 单位 · 缺失 · 事件/删失"]
+  ING --> R[("science_run · science_source · science_observation")]
+  R --> Q["run.query<br/>as_of · delay → 仅可见历史"]
+  Q --> B["基线<br/>persistence · early mean · linear trend"]
+  Q --> M["零样本主模型 Chronos<br/>对照 TimesFM / Moirai"]
+  Q --> C["compare.conditions<br/>同窗 · 覆盖 · 不排名"]
+  B --> F["forecast.trend"]
+  M --> F
+  F --> A["artifact.create → View Artifact<br/>data + spec + provenance"]
+  C --> A
+  A --> P["persist<br/>output_artifacts · receipts · tool_calls"]
+  P --> O["答案 + 工件 + provenance"]
+  F -.->|显式事后| SC["forecast.score<br/>真值窗 · MAE/RMSE/pinball/coverage"]
+  A -.->|显式事后| SC
+  SC --> P
+  R -.->|运行时不可达| SEAL["evals/sealed + 本地 runner<br/>最终测试"]
+  A -.->|导出预测| SEAL
 ```
 
-## 3. 数据模型（目标，见 08）
+## 2. 数据模型
 
-| 表 | 作用 | 关键约束 |
+数值事实源是 `science_run`、`science_source`、`science_observation` 与原始作者表（`artifacts` 中的 SHA-256 原件）。预测、比较、评分结果不另设结果表：以 `output_artifacts`（`data` + `provenance`）和 `receipts`（`forecast`/`compare`/`score`）落盘，由 `tool_calls` 关联。
+
+### 2.1 `science_run`（一次运行的身份与单位）
+
+| 字段 | 说明 |
+| --- | --- |
+| `run_id`（PK） | 显式稳定的运行 ID；不同工况、器件、重复实验分开；不自动改名/合并 |
+| `study` / `doi` / `source_id` | 论文/来源关联；缺失保留 UNKNOWN，不猜 DOI |
+| `sha256` | 作者原表 artifact 的 SHA-256（只读原件）；同一 SHA 可被多运行引用 |
+| `condition_key` / `control` | 工况键与控制模式（如恒电流/恒电位、间歇/连续）；材料/工况等条件在 `condition_key` 与运行元数据中明确 |
+| `device` / `product` | 器件、产物（如 CO）；条件比较的显式字段 |
+| `group_key` | 论文/实验组分组键，用于划分与聚合，避免同论文泄漏 |
+| `time_column` / `value_column` | 显式列名/表头；不猜列 |
+| `time_unit` / `input_unit` / `canonical_unit` | 原表时间单位、原值单位、规范值单位；时间规范为秒，数值单位按 run 声明（如 FE 分数、V、mA cm⁻²）；三者必须显式 |
+| `time_zero` | 时间零点/起点定义；显式记录 |
+| `created_at` | 入库时间；不参与数据哈希 |
+
+约束：同 SHA、同列、同单位、同条件与同 `run_id` 的重复入库幂等；不同条件不得共用身份；原值不改、缺失不补、单位不猜。单位换算公式/系数、缺失/事件映射写入 `run.ingest` 回执与运行元数据；表头/单位歧义时挂起报错，不自动修正。材料等运行元数据由 `condition_key`、`group_key` 与回执 payload 承载，不猜字段。
+
+### 2.2 `science_source`（来源定位，多对多）
+
+`(run_id, uri, locator)` 为主键；字段含 `kind`（`author_txt/author_table/uploaded_table/zotero_attachment/digitized`）、`sha256`、`role`、`added_at`。保存原表工作表/行区间/物理行等定位与来源说明；一个 run 可引用多个来源（如 FE 与电位来自不同表），每个观测保留物理行与来源定位；来源不被覆盖，只追加。数字化来源必须另有 `digitized_*` 工件与人工确认，不得当作原始观测。
+
+### 2.3 `science_observation`（逐观测）
+
+| 字段 | 说明 |
+| --- | --- |
+| `run_id` / `physical_row`（联合 PK） | 运行与原始表物理行号；不重排行、不丢行 |
+| `t_raw` / `t_s` | 原始时间文本与规范时间（秒）；`t_s` 严格递增、非负；`UNIQUE(run_id, t_s)` |
+| `raw_value` / `raw_text` | 原值数值与原文文本（保留小数位/单位/`NA`）；不覆盖 |
+| `value` / `unit` | 规范单位下的数值与单位；由显式换算得到；缺失时为 NULL |
+| `missing` | 缺失标记（空、`NA`、`nan`、`inf` 等）；不填补、不插值当观测、不当 0 |
+| `available_at` / `delay_s` | 来源可用时刻与固定出数延迟；可见性由 `run.query` 按 `t_s ≤ as_of − delay` 与 `available_at ≤ as_of` 判断 |
+| `flags` | 事件/删失/质量标记：`event`（`none/planned_stop/data_gap/intervention/failure/unknown`）、`censored`（0/1）、`qc`（重复时间/单位冲突/待人工确认等）；只来自原表或人工确认，不推断 |
+| `created_at` | 入库时间；不参与输入哈希 |
+
+规则：
+
+- **原值—规范值分离**：`raw_value`/`raw_text` 保留原文；`t_s`/`value`/`unit` 是显式换算后的规范值；换算规则与单位写入 `science_run` 与 `run.ingest` 回执，可逆回算。归一化（如 z-score）只用于模型输入，且只用截止前可见历史拟合，不写回观测。
+- **缺失**：保留原值并置 `missing=1`；不插值、不填补、不把缺测计为 0；评分/比较时单独报告缺失与排除数。
+- **事件与删失**：计划结束（`planned_stop`）、数据中断（`data_gap`）、干预（`intervention`）、失效（`failure`）、未知（`unknown`）写入 `flags.event`，删失写入 `flags.censored`；只有记录了失效时刻才可标 `failure`，否则按删失处理。**不得**用运行时长硬造失效标签，也不得把缺测/中断直接当失效。
+- 重复时间、负时间、单位冲突等进入 `flags.qc` 或直接 `conflict`；不静默改数据。
+
+## 3. as-of / delay 与防泄漏
+
+### 3.1 可见性语义
+
+- 时间单位为秒；`as_of` 为预测决策时刻，`delay` 为出数延迟假设。`run.query` 按 `t_s ≤ as_of − delay` 且 `available_at ≤ as_of` 判断可见性；`available_at`/`delay_s` 记录在观测中，`as_of`/`delay` 是查询与预测参数（不写回观测）。只用“截止前发生且延迟后已可得”的观测；未记录 `available_at` 时按固定延迟 `delay_s` 推导，任何逐行延迟必须显式记录。
+- 协变量/事件同样必须“截止时可知”：静态条件元数据使用截止时快照；只在截止前记录的事件可进入特征；不得使用截止后才知道的失效/干预/标签信息。
+- 归一化、缩放、插补策略、异常值阈值等预处理**只在可见历史上拟合**；不得用全序列统计（均值/方差/分位数）或未来窗口信息。
+- 预测窗口（`t_s > as_of`）与评分窗口严格分离：`forecast.trend` 的输入只来自 `run.query` 的可见行，函数签名不接收未来窗口；目标窗观测只有显式 `forecast.score` 才能读取。最终测试真值只在 `evals/sealed`，运行时与 LangSmith 不可读。
+
+### 3.2 划分与分组
+
+- 按 **run / 论文 / 实验组** 分组划分开发集与测试集，不把同一运行的滑动窗口随机拆到两边；跨论文/跨研究留出优先；同一 run 的多个 as-of 点共享历史，只能整体落在同一划分。
+- 开发集用于选基线/模型/参数与阈值；测试集冻结后只评一次，不调参、不选模型、不改 as-of 网格。最终 sealed 测试配置（as-of 点、delay、horizon、模型/版本、种子、指标、排除规则）事前冻结并哈希。
+- `as_of` 网格覆盖早期/中期/后期与不同可用历史长度；难例（短历史、缺失多、数据中断）保留，不因结果差而删除。
+- 防泄漏测试必做：注入未来行后结果不变；使用截止后元数据/事件被拒绝或产生不一致；全序列拟合归一化被测试捕获；预测入口无法访问目标窗；同一论文分组跨划分被检测；sealed 路径访问被拒绝。
+
+## 4. 工具
+
+| 工具 | 输入 → 输出 | 关键约束 |
 | --- | --- | --- |
-| `science_run` | 一次运行的稳定身份与变量映射 | `run_id` PK；study/DOI；condition_key/control/device/product；`sha256`→artifact；time_column/value_column/input_unit；缺一不可 |
-| `science_source` | 运行来源（uri+locator，多对多） | 保留原始文件/工作表/行区间，可多来源；不覆盖 |
-| `science_observation` | 逐观测（物理行） | `(run_id, physical_row)` PK；`t`、`raw_value`、`value`、缺失；原值不覆盖，缺失不补造 |
-| `forecast_result`（规划） | 一次预测的输入/参数/输出 | as_of/delay/窗口/模型/输入行哈希；原预测与裁剪值分开 |
-| `comparison_result`（规划） | 同窗比较摘要 | 窗口、每运行覆盖、设备/产物/控制模式；不排名/不因果 |
-| `receipts` | 追加回执 | 记录工具、参数、数据哈希、模型版本、状态 |
+| `run.ingest` | 原表 artifact `sha256`、`run_id`、study/条件字段、列名、`time_unit`/`input_unit`/`canonical_unit`、`time_zero`、事件/删失映射 → `science_run/source/observation`、行数/缺失数、回执 | 显式单位；原值不改；缺失不补；同 SHA/run 幂等；歧义挂起 |
+| `run.read` | `run_id`、物理行区间或时间区间 → 原值/规范值/缺失/事件/删失/来源定位 | 只读；用于审计/人工复核；不用于预测特征 |
+| `run.query` | `run_ids`、`as_of`、`delay`、可选窗口 → 仅可见观测、截止时刻、行数、`input_hash`、可用协变量 | `as_of`/`delay` 必填；不返回未来行；写 `tool_calls`/回执 |
+| `forecast.trend` | `run_id`、`as_of`、`delay`、`horizon`、模型/参数 → 预测点/区间、目标时刻、`as_of`/`delay`/模型/版本/参数/`input_hash`/`data_hash`/状态 | 只读可见行；不读真值；输出交 `artifact.create`；写 `forecast` 回执 |
+| `compare.conditions` | `run_ids`、窗口、`as_of`/`delay`、条件字段 → 逐运行覆盖/采样/缺失/事件/均值/变化、差异与可比性提示 | 同窗同单位；不排名、不因果；写 `compare` 回执与 table artifact |
+| `forecast.score` | `prediction_ref`、指标、`truth_window` → 配对实际值、指标、分母/排除数、分 horizon/run | 仅显式事后；只在此读取目标窗；写 `score` 回执；不在普通预测路径 |
 
-## 4. 关键处理规则
+工具契约、allowlist、错误码与预算见 [04](04-shared-tools.md)。
 
-### 4.1 入库（run.ingest）
+## 5. 基线与模型
 
-- 读取作者原表：保留原始文件 SHA-256、物理行号、原值文本；列名/时间列/值列必须显式指定；不猜表头。
-- 单位：必须显式声明（如 FE 的 `fraction`/`percent`，时间 s/min/h）；换算规则记录在回执；不根据数值范围猜单位；表头冲突/歧义 → 挂起而非自动修正。
-- 缺失：`nan/inf/空/NA` 等 → 保留原值并标记缺失；不填补、不插值当观测；不把缺测当 0。
-- 身份：`run_id` 稳定；`study`/DOI、材料/器件/产物/工况、控制模式必须明确；同 SHA 同运行幂等；不同运行不得共用身份；同一电池不同工况/后做实验分开。
-- 时间：严格递增、非负；时间单位/零点/采样周期显式；不自动推断仪器延迟。
+### 5.1 必须报告的基线
 
-### 4.2 趋势预测（forecast.trend）
-
-- 输入：`run_id`、`as-of`（分界时刻）、`delay`（出数延迟假设）、预测窗口/步长、模型/参数。
-- **可见性**：只读取 `t <= as_of - delay` 的观测；评分/真值窗口（`t > split`）只能由 `forecast.score` 读取；预测函数不得读未来行。
-- 基线优先：末值持续（persistence）、早期均值、线性/趋势；复杂模型（Chronos 等）作为后续对照，不预设优于基线。
-- 样本/时间不足 → 输出 `insufficient_data` / abstain，不硬给预测。
-- 输出：原预测、物理裁剪值、输入行哈希、as-of/delay/窗口、模型/版本、状态；与真值分开存储；不得用真值调参。
-- 预测目标是实测样本均值（明确口径），不等同时间加权平均/失效预警。
-
-### 4.3 条件比较（compare.conditions）
-
-- 只比较**同一时间窗**内各运行；允许不同观测网格，但必须逐运行记录覆盖、采样间隔、缺失。
-- 输出逐运行汇总（均值/变化/覆盖/条件/设备/产物/控制模式）；不输出排名、因果、最优条件或预警。
-- 跨研究比较需单独论证可比性；不拼接不同实验曲线；同研究内也要区分运行/工况。
-
-### 4.4 评分（forecast.score，显式事后）
-
-- 只由显式事后入口调用；配对预测与目标时刻实际观测行；分别报告原预测/裁剪值/真实观测。
-- 指标：MAE/中位数/P90、分时段/分运行、方向是否正确（如恢复/下降）；评估以事前冻结的配置与独立数据为准。
-- 不修改越界观测；缺失标签不冒充失败预测；只有评分入口读取真值窗口。
-
-## 5. 防泄漏与可复现
-
-- 时间切分：`as-of/delay/split` 明确；输入只含可见历史；目标/真值独立窗口。
-- 分组：同一论文/实验组/同运行的滑动窗口不随机拆到训练/测试；跨论文/跨研究留出优先；预处理（缩放/插补/特征）只在训练集拟合。
-- 版本：数据 SHA、解析/单位规则、模型/特征/随机种子、代码版本写入回执；重跑同输入应得到同结果（确定性基线）。
-- 评测隔离：独立评测只读导出的预测/评分回执 + 封存真值，不读运行时库；见 [07](07-evaluation.md)。
-
-## 6. 工具与 Runtime 接入（规划）
-
-| 工具 | 输入 | 输出 |
+| 基线 | 定义 | 约束 |
 | --- | --- | --- |
-| `run.ingest` | 原表文件、run_id/study/条件/设备/产物、列与单位 | 观测数/缺失数、SHA、回执 |
-| `run.read` / `run.query` | run_id、物理行 / as-of/delay | 原值/规范值/物理行/来源；只读可见行 |
-| `forecast.trend` | run_id、as-of、delay、窗口/模型 | 预测/裁剪值/输入哈希/版本/状态/回执 |
-| `compare.conditions` | run_ids、时间窗、条件字段 | 逐运行摘要/覆盖/差异/回执 |
-| `forecast.score` | prediction 引用、真值窗口（显式） | 配对行、指标、回执 |
-| `chart.render` | 结果引用、图表类型/参数 | SVG/PNG + 数据/代码/参数哈希 |
+| `persistence` | 用最后一个可见观测值作为未来各步预测（持平） | 不读未来；预测时刻的目标时间显式 |
+| `early_mean` | 用早期窗口均值（如前 `k` 个可见点或前 `d` 时长，窗口定义事前冻结） | 窗口只用可见历史；规则固定、可复现 |
+| `linear_trend` | 在可见历史上做线性回归（窗口/是否最后一段事前冻结）外推 | 只拟合可见历史；物理裁剪与原始外推分开记录 |
 
-Runtime 的 Numeric Executor 负责 as-of/delay/范围与工具调用；数值请求不交给 LLM 计算；文献问答只作为“作者报告值”的旁证，不替代原表。
+基线是验收的下限：任何模型/适配器必须与基线在同一 as-of 网格、同一 delay、同一目标、同一评分口径下对比；不得只报模型不报基线。
 
-## 7. 当前状态与验收门槛
+### 5.2 零样本模型与适配
 
-| 项 | 状态 | 说明 |
+- **主用 1 个零样本模型：Chronos**；TimesFM、Moirai 作为开发集对照，不双主用。若开发集冻结结论改用 TimesFM/Moirai 为主用，只保留一个主用并在 [decisions](../../decisions.md) 记录，不在 sealed 测试上更换。
+- 模型只接收可见历史序列与显式协变量（如有）；不微调、不在测试集训练、不使用 CO₂RR 之外任务的结论冒充本任务结论。版本/权重哈希/设备/上下文长度/分位数水平等全部入回执。
+- **适配器最多 1 个**：仅当开发集表明零样本不足时，选 AdaPTS 或 TFMAdapter 之一（只选一个），只在训练分组上拟合，配置冻结后评 sealed；不得同时叠加多个适配器或在测试集调整。
+- 无 CO₂RR 预训练模型；不声称领域 SOTA。模型输出若为分位数路径，保留原始分位与区间定义；确定性基线的区间只能用可见历史的残差分位数/明确方法构造并注明，不伪造区间。
+- 数据不足（可见点数/跨度低于事前阈值、目标 horizon 超出可支持范围）→ `insufficient_data`，abstain，不硬给预测。
+
+## 6. 预测输出、条件比较与工件
+
+### 6.1 `forecast.trend` 输出
+
+| 字段 | 说明 |
+| --- | --- |
+| `run_id` / `as_of` / `delay` | 预测身份与可见性边界 |
+| `horizon` | 步数与目标时刻列表；目标时间网格事前定义 |
+| `model` / `model_version` / `checkpoint_hash` | `persistence`/`early_mean`/`linear_trend`/`chronos` 等与实际版本 |
+| `params` | 窗口、分位水平、上下文长度等；规范化后入哈希 |
+| `visible_rows` / `input_hash` | 可见行引用与输入哈希（行键、原值/规范值、单位、run、as_of/delay） |
+| `predictions` | 每步 `{t, value, lower?, upper?, quantile?}`；保留原始外推值与物理裁剪值（如 FE 的 0–1/0–100% 边界）并分别标明 |
+| `interval` | 区间水平与方法（分位数/残差经验分位数）；无区间时显式为空 |
+| `status` / `warnings` | `ok` 或 `insufficient_data` 等；降级/裁剪/短历史 warning |
+| `receipt_id` / `artifact_id` / `revision` | 回执与 View Artifact 引用（首次生成 `artifact_id`；数据/参数/spec 变化产生新 `revision`，旧 revision 保留） |
+
+预测结果以 `artifact.create` 落为 `output_artifacts`（chart/table；PK 为 `artifact_id, revision`），`data_hash` 覆盖数据与参数，图表另记 `flint_version`，`provenance` 含 `receipt_id` 与 `langsmith_run_id`。答案文字只能引用这些数值，不得另算或改数。
+
+### 6.2 `compare.conditions` 规则
+
+- 只比较**同一时间窗、同一变量与规范单位**的运行；`run_ids` 显式列出，允许不同采样网格，但逐运行报告覆盖、采样间隔、缺失与事件。
+- 输出逐运行摘要（均值、首末变化、覆盖等，定义写明）、条件/材料/器件/控制模式与可比性提示；**不排名、不输出最优条件、不归因因果**。
+- 跨研究比较必须单独标注可比性限制；不拼接不同实验曲线；同一研究内也要区分运行/工况；缺失与低覆盖不得用插值掩盖。
+- 比较同样遵守 as-of/delay 可见性；输出 table artifact + `compare` 回执。
+
+## 7. 显式事后评分
+
+- `forecast.score` 只在用户显式评分请求或评测 runner 中调用，不在预测路径内自动触发；预测/工件先冻结，再读取目标窗观测配对。评分不得回写或修改预测，也不得用评分结果在测试集上调参。
+- 配对规则事前冻结：按目标时刻 `t` 精确配对；缺失目标、事件/删失导致的不可观测、越界外推分别计数并从相应指标分母中排除，**报告分母与排除数**；不补值。
+- 指标：
+  - `MAE`、`RMSE`：主指标；分 horizon、分 run 报告，并区分原始外推值与裁剪值；
+  - `MAPE`：慎用；真实值接近 0 或低于事前阈值时不稳定，需事前定义阈值，排除样本并报告排除数/分母；不得只报 MAPE；
+  - `sMAPE`：同样慎用，仅作辅助并写明定义与分母；
+  - `pinball loss`：有分位数预测时按分位水平报告；
+  - `coverage`：有区间时报告名义水平下的经验覆盖率与分母；无区间不得报覆盖率；
+  - 可选方向正确率（上升/下降/持平阈值事前定义），只作辅助。
+- 聚合：同时报告逐 run、逐 horizon 结果；跨 run 汇总须标明 micro（按目标点数）或 macro（按 run）口径与分母；失败/弃答单列，不混入“预测成功”分母。
+- 评分输出：配对行、指标、分母/排除数、配置哈希、`score` 回执与 table artifact；不得挑选最好窗口/运行。显式评分中的目标窗来自项目 `science_observation`；最终 sealed 评测的目标真值只在 `evals/sealed`，由本地 runner 使用，不经运行时工具。
+
+## 8. LangGraph numeric 子图
+
+```mermaid
+flowchart LR
+  Q["问题/任务<br/>run_id · as_of · delay · horizon · model"] --> PL["plan<br/>规则 + 可选 LLM：仅解析约束/改写"]
+  PL --> RQ["run.query<br/>t ≤ as_of − delay"]
+  RQ --> B["基线<br/>persistence / early mean / linear trend"]
+  RQ --> Z["零样本主模型<br/>Chronos；TimesFM/Moirai 仅开发集对照"]
+  RQ --> C["compare.conditions"]
+  B --> F["forecast.trend"]
+  Z --> F
+  F --> AR["artifact.create"]
+  C --> AR
+  AR --> PS["persist<br/>output_artifacts · receipts · tool_calls"]
+  PS --> FN["finalize<br/>答案 + 工件 + provenance"]
+  F -.->|显式事后| SC["forecast.score"]
+  AR -.->|显式事后| SC
+  SC --> PS
+```
+
+节点职责：
+
+| 节点 | 职责 | 约束 |
 | --- | --- | --- |
-| 运行/观测表、run.* 工具 | ⬜ | 本仓库未实现；旧仓库 `run_store.py` 为研究基础，不直接复用旧库 |
-| 趋势预测基线（persistence/均值/趋势） | ⬜ | 需按上述可见性/回执重实现 |
-| 条件比较 | ⬜ | 需同窗/覆盖/不排名 |
-| 评分/真值窗口 | ⬜ | 仅显式事后 |
-| 图表/回执 | ⬜ | 数据/代码/参数哈希 |
-| 评测 | ⬜ | 见 07 |
+| `plan` | 解析 run、as-of、delay、horizon、模型与指标；缺参数时向用户确认或 abstain | 规则优先；LLM 仅做约束抽取/改写，记录 prompt/model；失败回退规则；不计算、不读数据 |
+| `run.query` | 按 as-of/delay 取可见行与协变量 | 必填边界；未来/真值不可见 |
+| `forecast.trend` / `compare.conditions` | 确定性基线/零样本预测或同窗比较 | 模型版本/参数/种子固定；输出哈希；不足则 abstain |
+| `artifact.create` | 把预测/比较结果封装为 View Artifact | 数据来自工具；LLM 只写 spec/注释 |
+| `persist` | 写 `output_artifacts`（`artifact_id` + `revision`）、`receipts`、`tool_calls`、`run_id` 引用 | 追加写；旧 revision 不可变；本地为权威 |
+| `finalize` | 返回答案、工件、provenance、receipt id | 不引入工具之外的数值 |
+| 显式 `forecast.score` | 仅在用户请求评分/评测时读取目标窗并评分 | 不在普通预测路径；独立回执；不回写预测 |
 
-**建议第一步**：以 Weseler/PiperION 两个已核验作者 TXT 为样本，先实现 `run.ingest` + `run.query(as-of)` + `forecast.trend`（persistence/early mean/trend 基线）+ 回执；在 20–30 个 as-of 点上做固定留出评分；通过后再扩展比较与跨研究验证。
+Runtime 的 `route` 依据显式 mode/意图把数值请求路由到 numeric 子图；文献问答中的数值/时长/趋势/比较问题同样转 numeric，不交给 LLM 计算（[03](03-runtime-session.md)、[10](10-rag-pipeline.md)）。预算、超时与失败语义按 [04](04-shared-tools.md)；状态与会话检查点按 [03](03-runtime-session.md)。
 
-## 8. 与旧仓库的关系
+## 9. View Artifact 交互
 
-旧仓库的 `packages/tools/.../run_store.py`、`forecasting.py`、`signals.py` 和 PiPERION 研究文档提供了问题定义、数据经验与基线结果；本仓库不直接复用其实现与数据库，按本功能架构重建并纳入统一的 Runtime/工具/回执/评测。引用旧结果时须注明是历史证据，不是本仓库新验收。
+- 预测/比较结果生成 `chart`/`table` artifact：`data` 来自 `forecast.trend`/`compare.conditions`，`provenance` 含工具、`run_ids`、`params`、`as_of`/`delay`、`input_hash`、`data_hash`、模型/版本与 `flint_version`。
+- **as-of 滑块 / delay / horizon / 运行选择**等会改变权威数值的交互必须回调后端：`POST /api/artifacts/<artifact_id>/recompute` → 重新执行 `run.query` + `forecast.trend`/`compare.conditions` → 生成新工件与出处；前端不自行重算或截取真值。hover/inspect/图例开关等纯展示交互由 Flint 在前端处理。
+- 导出 PNG/SVG/CSV/JSON 带同一份 provenance 与数据哈希；CSV 保留 run/行/单位/缺失/参数；导出写 `export` 回执（[09](09-view-artifacts.md)、[06](06-provenance-receipts.md)）。
+- 人工确认/争议（如数字化、事件/删失判定）通过表单写 `human_reviews`，不直接改原始观测；具体见 [06](06-provenance-receipts.md)。
+
+## 10. 观测与评测
+
+- **LangSmith（开发集）**：记录数值子图节点、工具调用、参数、模型版本、延迟与开发集实验（基线 vs 零样本 vs 对照），用于选型与排查；只关联 `langsmith_run_id`，不上传原始表全文、不读/不传 sealed 真值；本地 `receipts`/证据链仍是权威。
+- **sealed（最终测试）**：冻结的 as-of 网格、run/论文分组、门限与评分配置；本地 `evals/sealed` + 本地 runner 读取导出的预测/回执与封存真值；测试集只评不调参；报告含分母、排除数、逐 run/horizon 指标与失败清单（[07](07-evaluation.md)）。
+- 评测口径与生产 `forecast.score` 一致：同一配对/排除/聚合规则；评分配置哈希与数据版本入回执。
+
+## 11. 验收条件
+
+1. 能以 Weseler/PiperION 作者 TXT 完成 `run.ingest`：原值、物理行、单位换算、缺失、事件/删失保留；重复入库幂等；单位/表头歧义被拒绝并记录。
+2. `run.query` 在所有测试中只返回 `t ≤ as_of − delay` 的观测；注入未来行、截止后元数据/事件、全序列归一化均被防泄漏测试捕获；缺 `as_of`/`delay` 被拒绝。
+3. persistence、early mean、linear trend 三个基线 + 1 个主用零样本模型（Chronos）在同一 as-of 网格产出预测；输出含 `as_of`/`delay`/`horizon`/模型/版本/参数/`input_hash`/`data_hash`/区间定义；历史不足时正确 abstain。
+4. `forecast.score` 仅显式事后可调用；读取目标窗观测；按目标时刻配对；MAE/RMSE 必报，MAPE/sMAPE 按阈值排除并报分母，分位数报告 pinball，有区间才报 coverage；分 horizon/run 与汇总口径清楚。
+5. `compare.conditions` 只做同窗同单位比较，报告覆盖/缺失/事件/可比性；不排名、不因果、不拼接不同实验。
+6. numeric 子图驱动 `output_artifacts` 生成 Flint 图表；as-of 滑块回调后端重算并生成新 provenance；导出带数据哈希与回执；全过程无 LLM 算数。
+7. 开发集在 LangSmith 留痕，最终测试在本地 sealed runner 冻结运行；无真值泄漏、无测试集调参；回执可由 [06](06-provenance-receipts.md) 的 verify 复核（源 SHA、可见行、参数、模型版本、数据哈希、评分配对）。
+
+## 12. 当前状态（v0.1）
+
+| 能力 | 当前 v0.1 |
+| --- | --- |
+| `science_run` / `science_source` / `science_observation` | 未实现；当前库仅有文献证据相关 11 个常规表 + FTS5（`chunks_fts`） |
+| `run.ingest` / `run.read` / `run.query` | 未实现 |
+| 基线/零样本模型/适配器 | 未实现；无 CO₂RR 预训练模型 |
+| `forecast.trend` / `compare.conditions` / `forecast.score` | 未实现 |
+| `output_artifacts` / Flint 图表 / as-of 交互 | 未实现 |
+| 本机作者 TXT | 仅作为目标输入存在（`E:\CO2PR\data\raw\weseler-18391326\` 等，只读）；尚未导入 |
+
+当前实现与目标差距以 [../../status.md](../../status.md) 为准；旧仓库中的数值研究基础不作为本仓库已实现能力或验收结果。

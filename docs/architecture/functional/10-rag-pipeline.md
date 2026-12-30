@@ -1,8 +1,8 @@
 # 功能架构 10：RAG / 检索问答（最终方案）
 
 日期：2026-12-31  
-性质：**最终目标方案**（不再按 R0/R1/R2 分阶段）。当前已实现的 FTS5/证据摘录/引用链是该方案的 lexical 基础，其余模块按本方案直接实现。  
-关联：[02 文献证据](02-literature-evidence.md)、[03 Runtime](03-runtime-session.md)、[09 View Artifact](09-view-artifacts.md)、[module-reuse-matrix](../../module-reuse-matrix.md)、[development-plan](../../development-plan.md)。
+性质：**最终目标方案**（终态设计）。当前已实现的 FTS5/证据摘录/引用链是该方案的 lexical 基础，其余模块按本方案直接实现。  
+关联：[02 文献证据](02-literature-evidence.md)、[03 Runtime](03-runtime-session.md)、[09 View Artifact](09-view-artifacts.md)、[module-reuse-matrix](../../implementation/module-reuse-matrix.md)、[当前状态与差距](../../status.md)。
 
 ## 1. 最终技术栈（RAG 视角）
 
@@ -15,6 +15,8 @@
 - 输出：文本/claims/citations；数值/表格 → View Artifact（Flint 渲染），不交给 LLM 算数。
 
 ## 2. RAG 最终流水线
+
+![RAG 最终流水线](../diagrams/rag.png)
 
 ```mermaid
 flowchart TD
@@ -40,7 +42,7 @@ flowchart TD
 
 | 子模块 | 最终实现 | 采用/参考（语料/外部） | 说明 |
 | --- | --- | --- | --- |
-| **R01 结构解析与切块** | MinerU `parse_units`：section/paragraph/table/table_cell/figure_caption/equation；chunk 约 250–450 词，带 section_path/bbox/page/parse_id；表格与图注独立；重叠约 40 词；跳过参考文献/页眉页脚 | ★ MinerU；Poppler 回退；F0329 文献挖掘参考 | 表格不摊平；图内数值不靠 OCR 猜；解析版本化 |
+| **R01 结构解析与切块** | MinerU `parse_units`：section/paragraph/table/table_cell/figure_caption/equation；chunk 约 250–450 词，带 section_path/bbox/page/parse_id；表格与图注独立；重叠约 40 词；跳过参考文献/页眉页脚 | 采用 MinerU；Poppler 回退；F0329 文献挖掘参考 | 表格不摊平；图内数值不靠 OCR 猜；解析版本化 |
 | **R02 元数据/过滤** | 过滤字段：scope(all/core/topic/method/background/source)、role(main/SI/source_data)、decision、year、venue、section_type、低文本/OCR；过滤在召回前做并写回执/trace | SQLite+FTS5；Zotero metadata | 默认排除 exclude/pending；SI 单独可控 |
 | **R03 查询理解/路由** | LangGraph `plan_query`：语言检测、意图（单篇事实/机制/跨篇比较/数值/元数据/无据）、数值/时长约束抽取（`over 100 h`、`200 mA cm-2`）、中英术语改写、1–3 条英文查询；复杂问题按论文/维度拆子查询；规则+LLM 双路，LLM 失败回退别名表；记录 prompt/model | LangGraph；LangSmith；F0555/F0538 路由参考 | LLM 只用于召回规划，不用于回答；原问题保留 |
 | **R04 稀疏索引/BM25** | SQLite FTS5 `porter unicode61 remove_diacritics 2`；chunk 级；BM25 top 100；必要时字段加权/精确短语 | SQLite FTS5 | 精确术语、缩写、数字强；作为混合检索 sparse 分支 |
@@ -53,9 +55,9 @@ flowchart TD
 | **R11 生成/证据摘录** | `evidence` 模式（不调用 LLM，直接原文摘录）；`llm` 模式（DeepSeek）输出 JSON：`claims[{text,evidence_ids}]` + `unsupported[]`；只接受给定 evidence_id；无有效 claim 回退/abstain；用问题语言回答；不引用外部知识、不把单次实验普适化 | DeepSeek；LangGraph `synthesize`；LangSmith trace | 数值计算/趋势只走工具；引用是强约束，不是装饰 |
 | **R12 引用校验/寻踪/核验** | claim→citation→evidence_span→chunk→parse_units→parse_version→artifact SHA→source；verify 重算 SHA、重读/重抽页、核对 quote/bbox/page；回执写 `langsmith_run_id`；人工复核写入 `human_reviews` | 自研证据链；LangSmith 旁路 trace | 引用精确子串；OCR/低文本 warning；模型回答默认 interpretation_verified=false |
 | **R13 失败处理/覆盖说明** | 零命中 → `insufficient_evidence` + 已检索范围/覆盖/低文本页；OCR/低文本页标记；模型/网络/JSON 失败 → 回退证据摘录 + note；失效/越界引用丢弃；不静默换源 | 自研；LangSmith 记录状态 | 未命中≠文献不存在；不把解析失败当结论 |
-| **R14 多跳/跨篇** | LangGraph 有界子图：`decompose → per-paper/per-facet retrieve → merge → synthesize`；最多 2–3 跳/子查询；每篇至少 1 条证据；预算/停止条件入回执；比较题按篇/按维度组织 | ★ LangGraph；LangSmith trace；F0555/F0538/F0562/F0566 流程参考 | 检索循环由代码/图控制，不由 LLM 自由循环 |
+| **R14 多跳/跨篇** | LangGraph 有界子图：`decompose → per-paper/per-facet retrieve → merge → synthesize`；最多 2–3 跳/子查询；每篇至少 1 条证据；预算/停止条件入回执；比较题按篇/按维度组织 | 采用 LangGraph；LangSmith trace；F0555/F0538/F0562/F0566 流程参考 | 检索循环由代码/图控制，不由 LLM 自由循环 |
 | **R15 表格/图注/SI/numeric 路由** | MinerU 表格独立 chunk（表头/单元格/坐标/caption）；图注独立；SI role=si 独立索引可过滤；数值/时长/趋势/比较路由 `run.query/forecast/compare` → View Artifact；数字化单独 artifact（人工确认） | MinerU；Flint；run store；F0184/F0110/F0030 领域参考；F0588/F0664 代码参考 | LLM 不算数；表内数值不得凭空归一化；数字化不是原始观测 |
-| **R16 评测/迭代** | 30–50 条冻结问题（单篇/机制/跨篇/数值/无据/低文本/表格）；标注答案要点+必引证据；LangSmith dev experiments + Ragas（faithfulness/context precision/recall）+ 自定义 evaluator（citation support/abstain/scope）；最终测试本地 sealed | ★ LangSmith；Ragas；F0606/F0656/F0585/F0561/F0566 评测设计参考 | 指标含分母/失败清单；测试集只评不调参；LLM-as-judge 仅辅助 |
+| **R16 评测/迭代** | 30–50 条冻结问题（单篇/机制/跨篇/数值/无据/低文本/表格）；标注答案要点+必引证据；LangSmith dev experiments + Ragas（faithfulness/context precision/recall）+ 自定义 evaluator（citation support/abstain/scope）；最终测试本地 sealed | 采用 LangSmith、Ragas；F0606/F0656/F0585/F0561/F0566 评测设计参考 | 指标含分母/失败清单；测试集只评不调参；LLM-as-judge 仅辅助 |
 
 ## 4. 关键参数（最终默认值）
 

@@ -1,27 +1,29 @@
 # AGENTS.md — CO2PR Notebook 协作与证据规则
 
-本文件适用于 `E:\CO2PR-Notebook`。旧仓库 `E:\CO2PR` 仅作归档，不在旧仓库上开展新功能开发。
+本文件适用于 `E:\CO2PR-Notebook`。旧仓库 `E:\CO2PR` 仅作归档，不在旧仓库上继续新功能开发。
 
-## 目标与当前阶段
+## 目标与最终架构
 
-- 当前阶段：**文献证据问答 MVP**（类 NotebookLM）。只做“导入 → 解析 → 检索 → 带出处回答 → 回查”。
-- 研究目标仍是 CO₂ 电还原稳定性表征与预测，但数值趋势/预测/条件比较工具与正式评测属于后续，不在本 MVP 中声称完成。
-- 对外回答必须区分：作者报告结论、本项目推断、待验证假设；没有证据就写明证据不足或 UNKNOWN。
+- 研究目标：科研智能体辅助的 CO₂ 电还原稳定性表征和时序预测；当前产品形态为文献证据问答 + 运行/时序预测。
+- 最终技术栈：**Open Notebook 二开 UI → 我们的 FastAPI → LangGraph Runtime → 确定性工具/证据库**；**MinerU** 解析；**LangSmith** 观测/开发集评测 + **Ragas**；**View Artifact** 用 **Flint** 渲染；**SQLite + FTS5 + FAISS/文件系统** 混合存储；**DeepSeek** 只做 query planning/synthesis。
+- 架构与实现文档：`docs/architecture/`（整体 + 功能 + 图）、`docs/implementation/`（最终实现表、复用/二开总表）、`docs/status.md`（当前实现与差距）、`docs/decisions.md`。
+- 当前代码是 v0.1 文献证据闭环；文档描述最终目标；**不得把最终目标/规划写成已实现**，状态以 `docs/status.md` 为准。
 
 ## 必须遵守的规则
 
-1. **原始文献只读**：Zotero 原件、`E:\CO2PR` 旧仓库中的 PDF/台账不修改、不删除、不覆盖。导入时按 SHA-256 复核；读取 Zotero SQLite 必须使用只读/immutable 连接，禁止写入或直接改库。
-2. **元数据有出处**：标题、作者、年份、期刊、DOI、摘要来自 Zotero 只读库 + 项目筛选台账。缺失就留空/UNKNOWN；DOI 只记录，不猜、不补造；若以后做 Crossref 核验，必须记录核验来源与时间，`asserted` 与 `verified` 分开。
-3. **证据必须可回查**：回答中的每条 claim 都要绑定 `evidence_id`/citation；citation 必须能回查到 `chunk → parse_version → 原件 SHA-256 → 来源`。没有证据支持的 claim 只能进入 unsupported 或拒答。
-4. **未命中 ≠ 不存在**：检索不到只说明当前索引/范围内没有命中，不能写成“文献没有报告”。扫描件、低文本页、只索引了正文等限制要在回答/UI 中可见。
-5. **模型只归纳给定证据**：LLM 只能看到检索到的有限证据窗口；不得使用外部知识补全；不得把单次实验外推到所有体系；JSON/引用校验失败时回退为证据摘录并注明。
-6. **不改写原文**：`quote` 必须是原文文本的精确子串；摘录展示可以折叠空白，但引用字段保留精确文本；核验时重算哈希并重读原文页。
-7. **数据不入 Git**：`data/`、`artifacts/`、`.env`、API Key、PDF 原件与 SQLite 不提交；`docs/` 只记录来源、哈希、统计和结论。
-8. **中文沟通，英文代码**：文档用中文；代码标识符/注释可用英文；保留原始英文题名与 DOI。
+1. **原始文献只读**：Zotero 原件、旧仓库 PDF/台账不修改、不删除、不覆盖；Zotero SQLite 只读（immutable），禁止写入或直接改库。
+2. **证据可回查**：每条 claim 必须绑定 `evidence_id`/citation；citation 回查 `evidence_span → chunk/parse_unit → parse_version → artifact SHA → source`；无有效证据只能 unsupported/abstain。
+3. **模型只做受约束工作**：LLM 只可用于 query planning 与 evidence-grounded synthesis；不选证据、不读整库/真值、不算数值、不引用外部知识；失败/未配置时回退 evidence 摘录并注明。
+4. **未命中不等于不存在**：零命中只说明当前范围/索引未命中；低文本/OCR/覆盖限制必须可见。
+5. **数值与图表由确定性工具产出**：run.query/forecast/compare 等产出数据与 Views Artifact；LLM 只写 Flint chart_spec/注释；不得编造数值。
+6. **评测隔离**：最终真值/人工标注只放本地 `evals/sealed`；运行时/检索/模型/LangSmith 数据集不可读；测试集只评不调参。
+7. **Open Notebook/LangSmith 等不是事实源**：Open Notebook 只做 UI；LangSmith 只做观测/开发集实验；本地 SQLite + 原件 + 证据链/回执为事实源；LangGraph checkpoint 独立库。
+8. **数据与秘密不入 Git**：`data/`、`artifacts/`、`evals/dev`、`evals/sealed`、`evals/runs`、`.env`、PDF/SQLite/API Key 不提交；`evals/runner/` 的评测代码入库（不含数据/真值）；PDF 不随仓库分发。
+9. **文档同步**：改架构/数据表/接口/选型时同步更新 `docs/architecture/*`、`docs/implementation/*`、`docs/status.md`，并在 `docs/decisions.md` 记录；重新生成对应架构图（`scripts/draw_architectures.py`）。
+10. **开源复用**：允许直接依赖/二开开源项目（MinerU、Open Notebook、LangGraph、LangSmith、Flint、bge-m3、Ragas 等），保留归属与许可证声明；不把开源代码/架构说成自己从零实现。
 
 ## 修改后的检查
 
-- 改代码：运行 `python -m unittest discover -s tests -v`；涉及真实语料时再跑一次 `status`、`ask`、`trace`、`verify`。
-- 改架构/数据表/引用契约：同步更新 `docs/architecture/overall.md`、对应的 `docs/architecture/functional/*.md` 与 `docs/decisions.md`；整体/功能图按 `scripts/draw_architectures.py` 重新生成。
-- 新增语料或元数据来源：更新 `docs/sources.md`，记录来源、数量、校验方式与缺失项。
-- 交付说明：写清改了什么、证据/文件位置、未解决问题与下一步；不把计划说成已完成。
+- 代码：运行现有测试（`python -m unittest discover -s tests -v`）；涉及真实语料再跑 `status`、`ask`、`trace`、`verify`。
+- 文档：相对链接检查；图与正文一致；状态标记与 `docs/status.md` 一致。
+- 不使用分期/路线图式表述；只描述最终方案、当前实现、差距与验收条件。

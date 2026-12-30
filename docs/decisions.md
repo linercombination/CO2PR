@@ -1,81 +1,175 @@
-# 决策记录
+# 决策记录（最终方案）
 
-格式：编号 · 日期 · 状态 · 背景 → 决策 → 影响/代价。当前均为 2026-12-31 的 MVP 决策。
+日期：2026-12-31  
+状态：**最终决策**（D-001…D-014 已定，不分期）；当前代码为 v0.1 文献证据闭环，只覆盖其中文献路径的一部分，差距见 [status.md](status.md)。  
+关联：[架构索引](architecture/README.md)、[整体架构](architecture/overall.md)、[最终模块实现表](implementation/final-module-implementation.md)、[模块复用/二开总表](implementation/module-reuse-matrix.md)、[语料与来源](sources.md)、[后续扩展与非目标](roadmap.md)。
+
+## 1. 决策总览
+
+本文件固定项目的范围、数据边界、解析/存储/检索/答案/核验方案与技术栈。每条决策按“决策—理由—边界/代价—关联文档”记录；描述的是**最终目标方案**，不是当前代码的现状。当前实现与目标的逐项差距以 [status.md](status.md) 为准。
+
+![决策落点：整体架构](architecture/diagrams/overall.png)
+
+```mermaid
+flowchart TB
+  subgraph S1["范围与边界"]
+    D001["D-001 干净重启、旧仓库归档"]
+    D002["D-002 语料：146 篇已核验正文"]
+    D003["D-003 原件只引用、上传才复制"]
+    D009["D-009 非目标与架构边界"]
+  end
+  subgraph S2["解析、存储与检索"]
+    D004["D-004 MinerU 主解析 + Poppler 回退"]
+    D005["D-005 SQLite + FTS5 + FAISS + 文件系统"]
+    D011["D-011 数据库 + 文件系统混合存储"]
+    D006["D-006 混合 RAG：BM25 + dense + RRF + rerank + MMR"]
+    D014["D-014 RAG 最终方案"]
+  end
+  subgraph S3["答案、证据与核验"]
+    D007["D-007 evidence 默认 + DeepSeek claims 受约束"]
+    D008["D-008 寻踪与核验"]
+  end
+  subgraph S4["技术栈与文档"]
+    D010["D-010 整体 + 功能 01–10 + implementation + 图"]
+    D012["D-012 最终技术栈"]
+    D013["D-013 Flint 渲染 View Artifact"]
+  end
+  D001 --> D002 --> D003 --> D004 --> D005 --> D006 --> D014
+  D005 --> D011
+  D006 --> D007 --> D008
+  D012 --> D004
+  D012 --> D006
+  D012 --> D013
+  D010 --> D012
+  D009 -. 约束 .-> D006
+  D009 -. 约束 .-> D007
+```
+
+| 编号 | 主题 | 决策落点 |
+| --- | --- | --- |
+| D-001 | 仓库 | 干净重启，旧仓库只读归档 |
+| D-002 | 语料 | 146 篇 Zotero 已核验正文；metadata 不补造 |
+| D-003 | 原件 | 只引用 Zotero 路径，上传才复制；不存 BLOB |
+| D-004 | 解析 | MinerU 主解析 + Poppler 回退；parse_units 版本化 |
+| D-005 | 存储 | SQLite + FTS5 + FAISS + 文件系统；目标 22 表 |
+| D-006 | 检索 | 混合 RAG：BM25 + bge-m3/FAISS + RRF + reranker + MMR + evidence_span |
+| D-007 | 答案 | evidence 默认；DeepSeek claims 受证据约束 |
+| D-008 | 寻踪 | claim → citation → evidence_span → SHA → source；trace/verify |
+| D-009 | 边界 | 非目标与“不做什么” |
+| D-010 | 文档 | 整体 + 功能 01–10 + implementation + 图；不设分期文档 |
+| D-011 | 混合存储 | 数据库存关系、文件系统存原件；sealed 独立 |
+| D-012 | 技术栈 | Open Notebook 二开 + FastAPI + LangGraph + MinerU + LangSmith/Ragas |
+| D-013 | 图表 | microsoft/flint-chart（MIT）渲染 View Artifact |
+| D-014 | RAG | 最终混合 RAG 方案（不分期） |
 
 ## D-001 干净重启，旧仓库归档
-- **背景**：旧仓库积累了大量研究文档、筛选台账、多个分支与两套 MVP 实验；用户反馈文献整理乱、很多 metadata 没整理，希望重新整理项目文档、保留原始文献、从新开始构建项目。
-- **决策**：新建 `E:\CO2PR-Notebook`，只保留一套清晰文档与 MVP 代码；旧仓库 `E:\CO2PR`（`145b811`）保留为归档，不删除、不迁移旧代码；原始 PDF 与 Zotero 原样保留。
-- **代价**：两套仓库短期并存；旧仓库的采集工具/686 台账以只读方式被引用。
 
-## D-002 语料选定：Zotero 已核验的 146 篇
-- **背景**：Zotero 中已有 146 条 `CO2PR` 保留文献（正文 PDF 594.6 MB，SHA 全部与项目台账一致），metadata 由 Zotero 维护；686 条筛选台账里其余文献尚未全部取得可读 PDF。
-- **决策**：MVP 先导入 146 篇已核验正文；metadata 读 Zotero 只读库（`immutable=1`）+ `screening-review.csv`；`results.jsonl` 的 `pdf_sha256` 用作导入校验。DOI 缺失的 21 篇保留空值，不猜。
-- **代价**：语料以已取得正文的文献为主，存在获取偏差；excluded/pending 暂不在库中；后续按需补 SI/源表。
+- **决策**：以 `E:\CO2PR-Notebook` 作为唯一开发、文档与验收仓库；旧仓库 `E:\CO2PR`（提交 `145b811`）保持只读归档，不删除、不改写、不在其上继续新功能；原始 PDF 与 Zotero 原位保留。新仓库只维护一套最终架构文档和一套 v0.1 代码。
+- **理由**：旧仓库积累多套实验、分支与台账，文档与代码现状容易互相矛盾；干净重启才能把最终方案讲清楚，同时不丢原始资料；迁移旧代码会带入旧表结构、旧假设与旧结果口径。
+- **边界/代价**：两套仓库并存；旧仓库资产仅以只读方式引用（mapping/screening/results、作者 TXT、研究文档），不迁移旧代码/旧表/旧 CLI；旧仓库内容不作为新仓库的事实源或验收依据。
+- **关联**：[archive.md](archive.md)、[README](../README.md)、[sources.md](sources.md)、[status.md](status.md)。
 
-## D-003 原件只引用、不复制；上传才复制
-- **决策**：Zotero 导入的 PDF 只记录绝对路径 + SHA-256，读时/核验时复核；上传 PDF 复制到 `data/sources/<sha>.pdf`，同样按 SHA 定位；SQLite 不存 BLOB。
-- **代价**：Zotero 文件移动/删除会导致来源不可用，但 `verify` 会明确报 `source_file_missing`；比复制 594 MB 更干净，也避免与 Zotero 双份原件。
+## D-002 语料：Zotero 已核验的 146 篇正文
 
-## D-004 解析：Poppler 读取顺序 + 页/块级切块；暂不上 MinerU/OCR
-- **背景**：本机无独立 GPU；146 篇以英文电子版论文为主，文字层可用。
-- **决策**：用 Poppler `pdftotext -enc UTF-8`（读取顺序，不用 `-layout`）抽纯文本，清理连字/断行连字符；按段落约 900 字符切块，跳过参考文献；记录 `parse_version`、页覆盖率、低文本页；暂不接 MinerU/OCR/表格单元。
-- **代价**：没有 bbox/表格单元/图注锚点；双栏或复杂 PDF 的阅读顺序可能不完美；扫描页标记为低文本；这些留给后续路线。
+- **决策**：当前语料为 Zotero 中 146 条 `CO2PR` 保留文献的已核验正文 PDF；metadata 读 Zotero 只读库与 `mapping/screening/results` 台账；`results.jsonl` 的 `pdf_sha256` 作为导入校验；缺失 metadata 留空（DOI 21 篇、摘要 2 篇），不猜。SI、源表、图作为独立 artifact 扩展（`role=si/source_data/figure`），不混入正文。
+- **理由**：146 篇是已完成正文核验、来源可追溯的子集，SHA 146/146 与台账一致；保留稳定语料才能对比解析、RAG 与评测改动；补造 DOI/作者会污染证据链与引用卡片。
+- **边界/代价**：存在获取偏差（exclude/pending 与未取得 PDF 的文献不在库）；语料以英文正文为主，当前索引只覆盖正文；SI/源表/图注覆盖依赖 MinerU 解析，当前未入库。
+- **关联**：[sources.md](sources.md)、[02 文献解析、存储与证据](architecture/functional/02-literature-evidence.md)、[status.md](status.md)。
 
-## D-005 存储：单 SQLite + FTS5，不引入向量库
-- **决策**：一个 `data/notebook.sqlite` 保存 sources/artifacts/parse_versions/pages/chunks/sessions/claims/citations/retrieval_log/receipts；FTS5 外部内容表 + porter tokenizer。
-- **代价**：无语义召回；中文问题依赖领域别名表；后续若评测发现召回缺口，再在 FTS5 上叠加向量混合。
+## D-003 原件只引用、上传才复制
 
-## D-006 检索：显式范围 + 双语别名 + 确定性重排
-- **决策**：范围 all/core/topic/method/background/source:id；查询扩展中英术语与缩写；BM25 候选后按术语覆盖/标题命中重排、去重、每篇上限 3；每篇/范围写入回执；零命中严格 abstain。
-- **代价**：中文提问依赖领域词表，非领域词可能识别不到；不擅自用 LLM 改写查询（避免不可复现）；可后续加“模型查询改写”但须记录并允许关闭。
+- **决策**：Zotero 导入的原件只记录绝对路径 + SHA-256，读取/核验时重算 SHA-256；只有上传或外部引入的文件才复制到 `data/sources/<sha>.pdf`；SQLite 不存 PDF BLOB；任何流程不改写原件、不写 Zotero。
+- **理由**：避免 594.6 MB 双份原件与版本漂移；SHA 内容寻址保证身份不随路径变化；文件移动/缺失可由 `verify` 显式发现，而不是悄悄换成别的文件。
+- **边界/代价**：Zotero 存储位置变化或文件丢失会导致来源不可用（`verify` 报 `source_file_missing`）；本机绝对路径绑定，换机需重新映射或使用上传副本；原件版权仍归出版方/获取台账。
+- **关联**：[sources.md](sources.md)、[08 数据与契约](architecture/functional/08-data-and-contracts.md)、[data/README.md](../data/README.md)。
 
-## D-007 答案：离线证据摘录为默认；LLM 只做可选归纳
-- **背景**：当前环境未配置 `DEEPSEEK_API_KEY`，且用户要求答案可追溯。
-- **决策**：默认 `evidence` 模式直接返回最相关原文片段 + 页码 + 引用；配置 Key 后可 `llm` 模式，模型只收到问题和证据窗口，输出 JSON claims + evidence_ids；校验失败/网络失败/Key 缺失自动回退并在 note 说明。
-- **代价**：离线模式回答是英文摘录、不是中文综述；LLM 模式质量依赖模型且会产生调用费用；二者都不等于人工核验。
+## D-004 解析：MinerU 主解析 + Poppler 回退
+
+- **决策**：最终解析采用 **MinerU 主解析 + Poppler 回退/基线**。MinerU 产出 `parse_units`（section/paragraph/table/table_cell/figure_caption/equation）及 page/bbox/section_path，覆盖正文、SI、表格、图注与 OCR；Poppler 保留为失败回退、纯文本基线与 `verify` 重抽页校验；MinerU 在独立 Python 3.12 环境以子进程运行；重解析只新增 `parse_versions`，不删除旧版本与旧引用。此决定覆盖此前“暂不上 MinerU/OCR”的旧决定。
+- **理由**：表格单元、图注、公式与 bbox 是“可回查”和 SI/数值分析的基础，Poppler 页文本给不了；独立环境避免 MinerU 依赖与主后端冲突；版本化保证旧 citation 仍可解析。
+- **边界/代价**：MinerU 模型/依赖体积、CPU 耗时与 Windows 适配需实测；OCR 结果标记可信上限；图内数值不靠 OCR 猜；当前 v0.1 仍只有 Poppler 页文本，`parse_units` 与 bbox 未实现。
+- **关联**：[02 文献解析、存储与证据](architecture/functional/02-literature-evidence.md)、[08 数据与契约](architecture/functional/08-data-and-contracts.md)、[10 RAG 最终方案](architecture/functional/10-rag-pipeline.md)、[module-reuse-matrix](implementation/module-reuse-matrix.md)。
+
+## D-005 存储：SQLite + FTS5 + FAISS + 文件系统
+
+- **决策**：结构化事实写 `data/notebook.sqlite`；FTS5 作稀疏索引；FAISS 存 bge-m3（1024 维）向量且可重建；原件留文件系统；LangGraph checkpoint 用独立 `data/langgraph-checkpoints.sqlite`；sealed truth 独立于 `evals/sealed`，不进运行时库。目标表 22 张：`meta`、`sources`、`artifacts`、`artifact_source`、`parse_versions`、`parse_units`、`pages`、`chunks`、`chunks_fts`、`chunk_embeddings`、`evidence_span`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`、`tool_calls`、`human_reviews`、`science_run`、`science_source`、`science_observation`、`output_artifacts`。
+- **理由**：SQLite 提供事务/外键/联表/版本与去重；FTS5 对精确术语、数字、缩写强；FAISS 补语义/跨语言召回且可重建；大文件不进库，Range 读取、备份与替换更简单。
+- **边界/代价**：当前 v0.1 只有 11 张常规表（`meta`、`sources`、`artifacts`、`parse_versions`、`pages`、`chunks`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`）+ FTS5 虚表 `chunks_fts`，缺 `artifact_source`、`parse_units`、`evidence_span` 独立表、`chunk_embeddings`、`tool_calls`、`human_reviews`、`science_*`、`output_artifacts`；`artifacts` 也缺 `kind/media_type/version/license/source_ref`。FAISS 与 SQLite 映射必须一致；当前按单机规模设计。
+- **关联**：[08 数据与契约](architecture/functional/08-data-and-contracts.md)、[data/README.md](../data/README.md)、[status.md](status.md)、[D-011 混合存储](#d-011-混合存储数据库--文件系统)。
+
+## D-006 检索：最终混合 RAG
+
+- **决策**：结构 chunk 约 250–450 词（表格/图注独立，重叠约 40 词）→ metadata filter（scope/role/decision/year/venue/section_type/OCR）→ FTS5 BM25 top 100 + bge-m3/FAISS dense top 100 → RRF（k=60，初始 0.5/0.5）→ bge-reranker-v2-m3 top 40 → 去重/每篇≤3/MMR（λ=0.7）/多篇题每篇≥1 → 父块/章节/页扩窗 + `evidence_span` → 6–8 条证据/约 4–6k tokens。`plan_query` 用规则 + LLM 做语言/意图/数值时长约束/中英改写/子查询，LLM 失败回退别名表；数值/时长/趋势/比较路由 `run.query/forecast/compare` + View Artifact，不交给 LLM。
+- **理由**：英文论文 + 中文提问，BM25 抓精确术语/数字，bge-m3 抓语义/跨语言；RRF 不依赖分数标定；cross-encoder 重排提高引用精度；每篇上限 + MMR + 多篇覆盖避免单篇占满；`evidence_span` 让每条证据可回查。
+- **边界/代价**：bge-m3/reranker 的 CPU 延迟与模型版本需入回执；RRF 权重以开发集评测为准，不用测试集调参；当前 v0.1 只有 FTS5 + 中英别名 + 确定性重排，无 dense/rerank/MMR/`evidence_span` 独立表。
+- **关联**：[10 RAG 最终方案](architecture/functional/10-rag-pipeline.md)、[02 文献解析、存储与证据](architecture/functional/02-literature-evidence.md)、[D-014 RAG 最终方案](#d-014-rag-最终方案不分期)、[module-reuse-matrix](implementation/module-reuse-matrix.md)。
+
+## D-007 答案：evidence 默认 + DeepSeek claims 受约束
+
+- **决策**：答案默认 `evidence` 模式（离线原文摘录，不调用 LLM）；可选 DeepSeek 归纳，仅接收问题与限定的证据窗口（6–8 条/约 4–6k tokens），输出 `claims[{text,evidence_ids}]` + `unsupported[]`；只接受上下文给出的 `evidence_id`，无效 claim 丢弃、无有效 claim 回退 evidence 摘录或 abstain；不引用外部知识、不把单次实验普适化、按问题语言回答；失败/未配置 Key 自动回退并写 `note`。DeepSeek 只做 query planning 与 evidence-grounded synthesis，不选证据、不算数值、不读 sealed 真值。
+- **理由**：离线可用、可复现；引用是强约束而非装饰；LLM 归纳提高可读性，但不牺牲可回查性；把“选证据”留给确定性检索，避免模型偏好污染证据集。
+- **边界/代价**：`evidence` 模式是英文原文摘录，不是中文综述；LLM 模式质量依赖模型、有调用成本与延迟；引用存在不等于语义正确（`interpretation_verified` 默认 false）；当前 v0.1 已实现两种模式与校验/回退。
+- **关联**：[02 文献解析、存储与证据](architecture/functional/02-literature-evidence.md)、[10 RAG 最终方案](architecture/functional/10-rag-pipeline.md)、[06 寻踪、回执与核验](architecture/functional/06-provenance-receipts.md)、[status.md](status.md)。
 
 ## D-008 寻踪与核验：引用必须能重算回原件
-- **决策**：持久化 sessions/claims/citations/receipts；citation 存精确 quote、页、chunk_uid、sha、source；`trace` 输出完整链；`verify` 重算原件 SHA-256、重读存储页文本与当前 Poppler 重抽取页、核对 quote。
-- **代价**：`verify` 需读原件，批量核验会慢；OCR/低文本页只给 warning，不代表语义正确；人工复核状态尚未接入 UI（预留 verification 字段）。
 
-## D-009 暂不做的事
-- 不做数值趋势/预测/条件比较工具、封存真值评测、多笔记本/账户、Zotero 写回、表格数字化、全量 OCR、向量库。
-- **原因**：先把“文献 → 解析 → 检索 → 带出处回答 → 回查”闭环跑通并验证；这些能力在旧仓库有研究基础，待新闭环稳定后按路线接入。
+- **决策**：每条 claim 绑定 `citation → evidence_span → chunk/parse_unit → parse_version → artifact SHA → source`；持久化 `sessions/claims/citations/retrieval_log/receipts`（目标含 `tool_calls/human_reviews`）；`trace` 输出完整链；`verify` 重算原件 SHA-256、重读存储页文本、重抽页并核对 quote/bbox/page；低文本/OCR 给 warning；回执追加写并记录版本/参数/哈希与 LangSmith run id；人工复核写 `human_reviews`。
+- **理由**：结论要能回到原件字节与具体位置；重解析/换索引不能改旧引用；回执让检索、模型与参数可复现；LangSmith 只做旁路 trace，本地证据链与回执才是权威。
+- **边界/代价**：`verify` 需读原件并重抽页，批量较慢；当前 v0.1 是页/chunk 级（无 `evidence_span` 独立表/bbox/`parse_units`），已能重算 SHA 与重抽页；引用只证明“这段文本出现在该页”，不证明作者结论正确或跨实验适用；人工复核 UI 未实现。
+- **关联**：[06 寻踪、回执与核验](architecture/functional/06-provenance-receipts.md)、[02 文献解析、存储与证据](architecture/functional/02-literature-evidence.md)、[08 数据与契约](architecture/functional/08-data-and-contracts.md)、[status.md](status.md)。
 
-## D-010 架构文档拆分为“整体架构 + 功能架构”
-- **背景**：原先的 `docs/architecture.md` 只覆盖文献解析、存储、召回与问答，是单个功能的架构，不覆盖整个 Agent 的入口、Runtime/会话、数值分析、共用工具、寻踪、评测与数据边界；用户指出应归类为功能架构，并补充整体架构与各功能架构。
-- **决策**：将原文档迁移为 `docs/architecture/functional/02-literature-evidence.md`；新增 `docs/architecture/overall.md`（整体 Agent 架构）、`docs/architecture/README.md`（索引/状态图例/A–L 对照）、其余功能架构 01/03/04/05/06/07/08；同时生成整体、功能总览、Runtime、数值、评测五张图，旧图归位为 `diagrams/literature-evidence.png`。明确区分 ✅ 已实现 / 🟡 部分·雏形 / ⬜ 规划。
-- **关键变化**：新增目标 Runtime 形态（Session Manager / Router / Executor / Tool Dispatcher / Model Gateway / Context-Memory）、工具契约与目录、数值运行/观测与防泄漏、评测隔离与封存真值、统一数据契约。当前代码**没有**因此改变：文献问答仍是唯一完整实现的路径，Runtime 为薄实现，数值/评测/通用工具调度仍为规划。
-- **影响/代价**：文档增多（1 篇整体 + 8 篇功能 + 索引 + 6 张图）；后续改架构需同步 `overall`/对应功能文档/`decisions` 并重画图；未实现能力明确标注，避免把规划误读为已落地。
-- **关联**：`docs/architecture/README.md`、`docs/architecture/overall.md`、`docs/architecture/functional/*.md`、`scripts/draw_architectures.py`、`scripts/draw_architecture.py`。
+## D-009 非目标与架构边界
 
-## D-011 存储选型：数据库 + 文件系统混合，而非全文件或全 BLOB
-- **背景**：用户询问“现在用文件系统存储，是不是应该用数据库实现”。需要澄清旧仓库 PaperStore（filesystem-first：record.json/metadata 快照/PDF/报告）与新项目的差别，并固定后续选型。
-- **决策**：结构化记录（metadata、筛选、解析版本、证据、会话、回执、运行观测、评测索引）用 SQLite（单机 MVP；规模化迁 PostgreSQL）；原始大文件（PDF、SI、原始表、图表/模型产物）放文件系统/对象存储，数据库只存 SHA-256、路径/URI、角色、来源、许可与版本。当前新项目已经如此：`data/notebook.sqlite` + 原件路径引用，不存 BLOB。
-- **理由**：数据库给事务/外键/查询/去重/版本/一致性；文件系统给大文件、Range 读取、备份/迁移、内容寻址与权限边界。全文件会重现旧仓库多源台账对不上的问题；全 BLOB 会让库膨胀、备份/并发/流式读取变差。
-- **边界**：小文件/单文件便携可例外存 BLOB，但不作为默认；评测真值仍放独立受保护库/目录；运行时/检索/模型不可读。
-- **关联**：`docs/architecture/functional/08-data-and-contracts.md` §1.1、`docs/architecture/overall.md` L5。
+- **决策（不做什么）**：
+  1. 不做通用 ReAct 自主 agent：检索、工具与循环由 LangGraph 显式节点、预算与停止条件控制，不让 LLM 自由决定下一步或选证据；
+  2. 不让 LLM 算数/读真值：数值、趋势、比较、评分由 `run.query/forecast/compare` 等确定性工具完成，输出 View Artifact；LLM 不读 sealed truth、不读整库；
+  3. 不用黑盒 RAG 框架或纯向量 RAG 当核心：检索/融合/重排/证据链自研可审计，向量只作为混合检索的一支；
+  4. 不把整篇 PDF/SI 外发：模型与 LangSmith 只接收问题、限定证据窗口与必要片段；
+  5. 不用测试集调参：30–50 条冻结问题按开发/测试划分，LangSmith 只做观测与开发集，最终测试在本地 sealed 只评不调参；
+  6. 不做 CO₂RR 预训练时序模型与 RUL/失稳风险：无公开 CO₂RR 预训练模型，失效标签/事件定义不足；不把运行时长、计划结束或数据中断当失效，不把电池退化（F0588）、航空 RUL（F0664）的代码与结论直接迁移为 CO₂RR 结论；
+  7. 不做多用户/公开部署/多租户、自动写 Zotero、原始文献编辑、通用 PDF 阅读器；
+  8. 不把未命中当不存在、不猜 DOI/作者/单位、不把数字化曲线当原始观测。
+- **理由**：范围越宽，证据链与评测越难收紧；毕设的核心贡献是可回查的文献证据、防泄漏的数值基线与独立评测，而不是通用 agent 或预测模型刷榜。
+- **边界/代价**：非目标不是永久禁止，进入需要触发条件与数据/评测准备（见 [roadmap.md](roadmap.md)）；已定最终范围全部在最终架构内，不再分期拆分。
+- **关联**：[roadmap.md](roadmap.md)、[05 数值分析](architecture/functional/05-numeric-analysis.md)、[07 独立评测](architecture/functional/07-evaluation.md)、[status.md](status.md)。
 
-## D-012 选定技术栈与开发计划（v0.2，待实现）
-- **背景**：毕业设计为非商业研究，开源许可不是主要约束；用户决定用成熟开源组件加速，并明确：交互工作台二开 Open Notebook 并保留我们的 citation/trace/PDF 服务；文献解析用 MinerU；Agent Runtime 用 LangGraph 编排；观测/评测直接用与 LangGraph 配套的 LangSmith；图表/导出/表格图数字化做成模型/工具输出 JSON、前端渲染交互的 View Artifact。
-- **决策**：采用上述技术栈；RAG 分阶段：R0 保留 FTS5 + MinerU 结构 chunk + 过滤/数值约束/evidence_span + 30–50 条 dev 集；R1 再按评测引入 embedding + RRF + rerank；R2 LangGraph 多跳/跨篇、表格/SI、numeric 路由与 View Artifact；R3 LangSmith 实验/Ragas + 本地封存测试。LangSmith 只做追踪/开发集评测，本地 `receipts`/evidence chain 与 sealed truth 仍是事实源；Open Notebook 只做 UI 不接管 RAG/事实源。
-- **当前状态**：仅选型与计划；现有代码未按此重构。详细模块、依赖、验收与阶段见 [development-plan.md](development-plan.md)；架构文档随 P0/P1 实现同步更新。
-- **代价/风险**：新增 FastAPI/LangGraph/LangSmith/MinerU/Open Notebook 集成复杂度；Open Notebook 前端耦合、LangSmith 云端数据边界、MinerU CPU/Windows 环境、embedding/rerank 延迟需 PoC；不把规划写成已实现。
-- **关联**：`docs/development-plan.md`、`docs/architecture/overall.md`、`docs/architecture/functional/03-runtime-session.md`、`05-numeric-analysis.md`、`07-evaluation.md`、`08-data-and-contracts.md`。
+## D-010 文档结构：整体 + 功能 01–10 + implementation + 图
 
-## D-013 图表渲染选定 microsoft/flint-chart（MIT）
-- **背景**：用户提出用 `microsoft/flint-chart` 做 View Artifact 的图表展示/二开。核对其仓库：MIT、v1.1（2026-11 更新）、52 种图、5 个渲染后端（Vega-Lite/ECharts/Chart.js/Plotly/Excel）、14 个主题、23 个交互预设、React `<FlintChart>`/`mountChart`、PNG/SVG/原生 spec 导出、MCP server；Python port 仅预览源码未发布。核心用途正是让 AI agent 用简短、可编辑的图表 spec 生成图表。
-- **决策**：View Artifact 的 `chart` 类型使用 Flint 作为渲染/编译层，作为 Open Notebook React 前端的直接依赖 + 薄包装，先不 fork；MIT 允许后续按需二开模板/主题/后端。`data` 必须来自确定性工具，LLM 只可生成/修改 `chart_spec`/注释并需校验；`provenance` 记录工具/run/参数/data_hash/flint_version；其他 artifact 类型（table/form/timeline/evidence/digitized_*）用各自组件。
-- **边界/风险**：Flint 的 Python port 未发布，后端 Python 不直接依赖；由前端/Node helper/MCP 编译或后端只存 spec，前端 Flint 渲染；先 PoC 多序列 FE、Nyquist 散点、误差棒/对比图，若个别科学图不支持则对该类型回退 ECharts/Vega-Lite，不整体换框架；语义交互（hover/brush）用 Flint，会改变权威数值的 as-of/筛选交互必须回调后端重算。
-- **关联**：`docs/architecture/functional/09-view-artifacts.md`、`docs/development-plan.md` M11、[flint-chart](https://github.com/microsoft/flint-chart)。
+- **决策**：文档结构固定为 `docs/architecture/`（整体 `overall.md` + 功能 01–10 + `diagrams/` 架构图）、`docs/implementation/`（最终模块实现表 S01–S13/R01–R16、模块复用/二开总表）、`docs/status.md`（当前 v0.1 与差距）、`decisions.md`、`sources.md`、`archive.md`、`roadmap.md`；根目录 `README.md`/`AGENTS.md` 为入口与协作规则。每篇功能文档保留可编辑 Mermaid 与统一生成的 PNG，不复设分期文档或开发计划文档。
+- **理由**：整体/功能/实现/状态/决策分层，读者可从任一入口定位；Mermaid 可编辑、PNG 可用于论文/组会；状态集中在一个文件，避免“文档说已实现、代码没有”。
+- **边界/代价**：改架构/数据表/接口/选型需同步 `docs/architecture/*`、`docs/implementation/*`、`docs/status.md`、`docs/decisions.md` 并重生成图；文档量增加，但比多套分期文档更可维护。
+- **关联**：[architecture/README.md](architecture/README.md)、[overall.md](architecture/overall.md)、[final-module-implementation.md](implementation/final-module-implementation.md)、[status.md](status.md)。
 
-## D-014 RAG 最终方案（不分阶段）
-- **背景**：用户明确“我们是 agent 开发，不需要分阶段，只需要最终最优方案”。此前 R0–R3 的分阶段表述改为最终目标架构。
-- **决策**：采用混合检索最终方案：MinerU 结构解析/chunk（约 250–450 词，表格/图注独立）→ SQLite FTS5 BM25 + bge-m3/FAISS dense（各 top 100）→ RRF(k=60) → bge-reranker-v2-m3（top 40）→ MMR/每篇≤3/多篇覆盖 → 父块/章节扩窗与 evidence_span → 6–8 条证据/4–6k tokens → evidence 模式或 DeepSeek claims JSON（evidence_id 强绑定/无效丢弃/回退 abstain）→ 本地 trace/verify/回执 + LangSmith trace；复杂问题由 LangGraph 有界多跳/跨篇子图；数值/时长计算路由 run store/工具 + View Artifact；LangSmith + Ragas 做 dev 评测，最终测试本地 sealed。
-- **不做**：纯向量 RAG、黑盒 RAG 框架作核心、LLM 选证据/算数值、把整篇 PDF 给模型；不分 R0/R1/R2 阶段。
-- **关联**：`docs/architecture/functional/10-rag-pipeline.md`（最终方案）、`docs/module-reuse-matrix.md`、`docs/development-plan.md`。
+## D-011 混合存储：数据库 + 文件系统
 
+- **决策**：文献、筛选、解析、证据、会话、回执、运行观测与工件元数据进 SQLite；原始 PDF/SI/源表/图表原图/大导出留文件系统，数据库只存 SHA-256、路径/URI、角色、来源、版本、许可；FAISS 向量可重建；评测真值独立 sealed；LangGraph checkpoint 独立 SQLite；LangSmith、Open Notebook、Flint 不作为事实源。
+- **理由**：同时获得关系约束与大文件能力；避免旧仓库 filesystem-first 多源台账对不上；避免 BLOB 让库膨胀、备份/并发/Range 读取变差。
+- **边界/代价**：单机 SQLite 假设；多用户/规模化时结构化迁 PostgreSQL、大文件迁对象存储；文件移动/删除需 `verify` 显式报错；数据库与文件系统靠 SHA 绑定，必须重算不能信任路径。
+- **关联**：[08 数据与契约](architecture/functional/08-data-and-contracts.md)、[data/README.md](../data/README.md)、[overall.md](architecture/overall.md)、[D-003 原件只引用](#d-003-原件只引用上传才复制)。
 
+## D-012 最终技术栈
 
+- **决策**：**Open Notebook 二开**（Next.js/React，只做 UI；保留 citation/trace/PDF 服务；新增自定义 ArtifactRenderer；不接其自带 RAG/向量库/数据库作事实源）+ **FastAPI**/Uvicorn/Pydantic/OpenAPI（Python 3.12，uv；保留 CLI）+ **LangGraph**（节点 `load_session → plan_query → route → literature/numeric/metadata → tool nodes → synthesize/evidence → validate_citations → persist → finalize`；`langgraph-checkpoint-sqlite` 独立库；`thread_id=session_id`；预算/allowlist/人工中断）+ **MinerU** + **LangSmith**（trace + 开发集 experiments）+ **Ragas** + 自定义 evaluator + 本地 sealed 评测 + **Flint** View Artifact。
+- **理由**：成熟开源组件覆盖 UI、编排、观测、解析与图表，降低工程量；LangGraph 与 LangSmith 配套；FastAPI 统一收口 UI/CLI/API；DeepSeek 仅 planning/synthesis；非商业毕设可放心依赖/二开，保留归属与许可证声明。
+- **边界/代价**：跨 Node/Python 技术栈集成；LangSmith 云端需遵守数据边界（只 trace/开发集，不放整篇 PDF/真值；若不能出域用自托管 Langfuse 备选，不同时上两套）；MinerU、bge-m3、reranker 的 CPU 延迟与 Windows 适配需实测；当前 v0.1 尚未接入这些组件。
+- **关联**：[overall.md](architecture/overall.md)、[01 交互与工作台](architecture/functional/01-interaction-workspace.md)、[03 Runtime 与会话](architecture/functional/03-runtime-session.md)、[final-module-implementation.md](implementation/final-module-implementation.md)、[module-reuse-matrix.md](implementation/module-reuse-matrix.md)。
 
+## D-013 图表渲染：microsoft/flint-chart
 
+- **决策**：View Artifact 的 `chart` 用 **microsoft/flint-chart**（MIT）；作为 Open Notebook React 前端依赖 + 薄包装；`data` 必须由确定性工具产出，LLM 只写 `chart_spec`/注释；`provenance` 含 `tool/run_ids/params/data_hash/flint_version`；表格/表单/时间线/证据卡用 React/JSON Schema；as-of/筛选等改变权威数值的交互回调后端重算；`digitized_*` 单独类型 + 人工确认；导出 PNG/SVG/CSV/JSON + provenance；写入 `output_artifacts`。
+- **理由**：Flint 的 chart spec 适合 agent 输出可编辑图表；MIT 允许二开；52 图、5 个渲染后端（Vega-Lite/ECharts/Chart.js/Plotly/Excel）、14 主题、23 交互；React `<FlintChart>` 与 PNG/SVG/native spec 导出；Python port 仅预览未发布，不影响主后端。
+- **边界/代价**：Flint 对多序列 FE、Nyquist 散点、误差棒等科学图覆盖需 PoC；个别类型不支持时回退 ECharts/Vega-Lite 原生 spec，不整体换框架；后端不直接依赖 Flint；当前未集成，`output_artifacts` 表未建。
+- **关联**：[09 View Artifact](architecture/functional/09-view-artifacts.md)、[module-reuse-matrix](implementation/module-reuse-matrix.md)、[flint-chart](https://github.com/microsoft/flint-chart)。
+
+## D-014 RAG 最终方案（不分期）
+
+- **决策**：采用最终混合 RAG：MinerU 结构 chunk（约 250–450 词，表格/图注独立，重叠约 40 词）→ metadata 过滤 → BM25 top 100 + bge-m3/FAISS top 100 → RRF（k=60，初始 0.5/0.5）→ bge-reranker-v2-m3 top 40 → 去重/每篇≤3/MMR（λ=0.7）/多篇题每篇≥1 → 父块/章节/页扩窗 + `evidence_span` → 6–8 条/约 4–6k tokens → `evidence` 模式或 DeepSeek claims（`evidence_id` 强绑定，无效丢弃/回退/abstain）→ 校验/持久化/回执 + LangSmith trace；复杂问题由 LangGraph 有界多跳/跨篇子图处理；表格/SI/数值路由 run store + View Artifact；LangSmith + Ragas 做开发集，最终测试在本地 sealed；30–50 条冻结问题。不做纯向量 RAG、黑盒 RAG 框架、LLM 选证据/算数、整篇 PDF 外发。
+- **理由**：混合检索兼顾精确术语/数字与语义/跨语言；结构解析与 bbox/`evidence_span` 是可回查前提；RRF + rerank + MMR 在召回、精度、多样性间平衡；全部节点确定性、可记录，便于评测与复现；直接按最终方案实现，避免“先简后繁”的返工与口径漂移。
+- **边界/代价**：模型与索引带来 CPU 延迟与维护成本，需记录版本/参数；初始融合权重与 rerank 参数只按开发集调整；LangSmith 仅观测/开发集，本地回执与证据链是权威；当前 v0.1 只有 FTS5/别名/证据摘录/校验/回退，其余未实现。
+- **关联**：[10 RAG 最终方案](architecture/functional/10-rag-pipeline.md)、[07 独立评测](architecture/functional/07-evaluation.md)、[module-reuse-matrix](implementation/module-reuse-matrix.md)、[status.md](status.md)。
+
+## 当前状态（v0.1）
+
+已实现：146 篇 Zotero 已核验正文（SHA 146/146）、SQLite + FTS5/BM25、中英别名/缩写、scope 过滤、离线证据摘录、可选 DeepSeek 归纳（claims/evidence_ids 校验、失败回退）、trace/verify、CLI 与临时单页 Web、7 个单测通过。
+
+未实现：Open Notebook UI、FastAPI、LangGraph、LangSmith/Ragas、MinerU/`parse_units`、FAISS/bge-m3/reranker、`evidence_span` 独立表、SI/源表、`science_run/observation`、`output_artifacts`/Flint、sealed 评测。D-001～D-014 是最终决策；差距、验收与风险以 [status.md](status.md) 为准。

@@ -16,3 +16,8 @@ __pycache__/
 !/data/README.md
 /artifacts/*
 !/artifacts/README.md
+
+# Evaluation data and runs (never commit; evals/runner code is versioned)
+/evals/dev/
+/evals/sealed/
+/evals/runs/

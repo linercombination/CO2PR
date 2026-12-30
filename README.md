@@ -1,129 +1,118 @@
 # CO2PR Notebook
 
-> 本地文献证据问答（类 NotebookLM）· 以 Zotero 中已核验的 CO₂ 电还原文献为语料
+> 面向 CO₂ 电还原稳定性研究的科研智能体：文献证据问答 + 运行/时序预测 + 可回查证据链
 
-这是 CO2PR 项目的**干净重启版**：不删除旧仓库 `E:\CO2PR`（已归档，保留全部代码、文档与原始文献）；本仓库只保留一套最小、可工作的文档与代码，先把“文献导入 → 解析建库 → 提问 → 带页码/原文引用的回答 → 回查出处”这条闭环跑通。
+这是 CO2PR 项目的干净重启版：旧仓库 `E:\CO2PR` 仅作归档保留（原始文献、Zotero、旧代码/台账不删除）；本项目使用一套清晰的最终架构与文档，从文献证据闭环扩展到完整科研智能体。
 
-当前状态：**MVP 已可运行**。语料为 Zotero 中已整理的 146 篇 CO₂RR 文献（正文 PDF，SHA-256 全部与项目台账核对一致）；默认**离线证据摘录模式**，不调用任何外部模型；配置 `DEEPSEEK_API_KEY` 后可切换为 AI 归纳，但仍只允许引用检索到的证据。
+## 当前状态
 
-![CO2PR Agent 整体架构](docs/architecture/diagrams/overall.png)
+- **当前代码 v0.1**：146 篇 Zotero 已核验正文已导入；SQLite + FTS5；证据摘录问答（离线）/可选 DeepSeek；claims/citations/回执；trace/verify；CLI + 临时单页 Web；7 个单元测试通过。
+- **最终目标架构**（本仓库文档描述的完整方案，代码尚未切换）：Open Notebook 二开 UI → FastAPI 后端 → LangGraph Runtime →  MinerU 解析 + 混合 RAG + 数值/时序 + View Artifact → SQLite/FAISS/文件系统 → LangSmith/Ragas 观测评测 + 本地 sealed 真值。
+- 当前实现与最终目标的逐项差距见 [docs/status.md](docs/status.md)；最终模块实现见 [docs/implementation/final-module-implementation.md](docs/implementation/final-module-implementation.md)。
 
-> 上图是**整体架构**（入口 → 单一 Runtime/会话 → 功能服务 → 共用本地工具 → 数据/存储 → 结果/回执/出处 → 独立评测）。文献解析/问答只是其中一个功能，见 [功能架构 02](docs/architecture/functional/02-literature-evidence.md)。当前已实现范围用绿色/“已实现”标注，规划能力用灰色/“规划”标注。
+## 最终技术栈（目标架构）
 
-## 快速开始
+| 模块 | 选型 |
+| --- | --- |
+| 交互工作台 | **Open Notebook 二开**（Next.js/React 前端；保留我们的 citation/trace/PDF 服务；后端用我们的 FastAPI） |
+| 后端/API | FastAPI + Uvicorn + Pydantic；OpenAPI；CLI 保留 |
+| Agent Runtime | **LangGraph**（显式节点、状态、预算、人工中断、检查点）；`langgraph-checkpoint-sqlite` |
+| 文献解析 | **MinerU**（版面/表格/公式/图注/OCR）主解析；Poppler 回退/基线 |
+| RAG | FTS5/BM25 + **bge-m3**/FAISS dense（各 top 100）→ **RRF(k=60)** → **bge-reranker-v2-m3**（top 40）→ MMR/每篇≤3 → evidence_span；LangGraph 多跳/跨篇 |
+| 数值/时序 | 运行/观测库 + persistence/early mean/trend 基线 + **Chronos 或 TimesFM/Moirai** 零样本基线（可选 1 个适配器） |
+| 输出物 | **View Artifact**：模型/工具输出 JSON → 前端渲染；图表用 **microsoft/flint-chart**（MIT）；表格/表单/时间线/证据卡 |
+| 观测/评测 | **LangSmith**（trace + dev experiments）+ **Ragas**；最终测试用本地 `evals/sealed` + 本地 runner |
+| 存储 | SQLite 事实源 + FTS5 + FAISS 向量（可重建）+ 文件系统原件；LangGraph checkpoint 独立库；sealed truth 独立 |
+| 模型 | DeepSeek：仅 query planning / evidence-grounded synthesis；不选证据、不算数值、不读真值 |
 
-在 `E:\CO2PR-Notebook` 下执行（Python 3.11+；PDF 解析需要 Poppler 的 `pdfinfo` / `pdftotext`，本机已在 PATH 中）：
+## 快速开始（当前 v0.1 代码）
+
+Python 3.11+；PDF 解析需要 Poppler 的 `pdfinfo` / `pdftotext`。当前代码不需要新依赖即可运行；最终栈（FastAPI/LangGraph/MinerU/Flint 等）在实现后替换。
 
 ```powershell
-# 1. 查看语料库状态
+cd E:\CO2PR-Notebook
+# 状态/语料
 python -m co2pr_nb status --db data\notebook.sqlite
-
-# 2. 命令行提问（默认证据摘录，答案带页码与原文）
+# 命令行提问（当前为证据摘录；配置 DEEPSEEK_API_KEY 可切 AI 归纳）
 python -m co2pr_nb ask --db data\notebook.sqlite "MEA 制 CO 的稳定性受哪些因素影响？"
-
-# 3. 启动本地 Web 工作台
+# 临时单页 Web（最终会换成 Open Notebook 二开 UI）
 python -m co2pr_nb serve --db data\notebook.sqlite --port 8765
-# 打开 http://127.0.0.1:8765
-
-# 4. 运行测试
+# 测试
 python -m unittest discover -s tests -v
 ```
 
-Web 工作台提供：文献库浏览与筛选、单篇详情、范围选择（全部 / 核心 / 专题 / 方法 / 背景 / 单篇）、提问、带编号的引用卡片、点击打开原文 PDF 对应页、查看出处链、核验引用（重算 SHA-256 + 重读原文页）、上传本地 PDF。
+## 最终系统怎么工作
 
-## 界面预览
-
-![工作台](docs/screenshot.png)
-
-## 它现在能做什么
-
-- **导入**：从 Zotero 只读读取 metadata（标题、作者、年份、期刊、DOI、摘要、标签），叠加项目筛选台账（decision、reason、reading_scope），逐篇核对 PDF 的 SHA-256；原始 PDF 留在 Zotero 存储位置，不复制、不修改。
-- **解析**：Poppler 读取顺序抽取页文本，清理连字/断行连字符；按段落切块（约 900 字符，上限 1200）并跳过参考文献列表；记录解析器版本、页覆盖率、低文本页与告警。
-- **存储**：一个 SQLite 文件 `data/notebook.sqlite` 保存 sources / artifacts / parse_versions / pages / chunks / sessions / claims / citations / receipts；FTS5 全文索引。
-- **检索**：显式范围 + 英文/中文领域别名扩展 + FTS5 BM25 + 确定性重排（术语覆盖、标题命中、去重、每篇上限）。
-- **回答**：默认“证据摘录”（不调用模型，直接给出最相关原文片段 + 页码 + 出处）；可选 DeepSeek 归纳，返回的每条 claim 必须绑定给定 evidence_id，否则被丢弃或回退为证据摘录。
-- **寻踪**：claim → citation → chunk → parse_version → 原件 SHA-256 → 来源/Zotero 键；`trace` 查看、`verify` 重算哈希并重读原文页核对引用片段。
-- **限制**：暂无向量检索、表格/图表级锚点、OCR、数值趋势/比较工具、封存真值评测；这些属于后续路线，见 [docs/roadmap.md](docs/roadmap.md)。
-
-## 语料与数据边界
-
-- 语料：146 篇 Zotero 已整理文献（正文 PDF，594.6 MB），来自 Zotero 文库中 `CO2PR` 标签的保留条目；对应 `E:\CO2PR\docs\CO2PR-686-PDF-first` 的 `zotero-mapping.csv`、`screening-review.csv`、`results.jsonl`（含每篇校验用 `pdf_sha256`）。
-- 元数据来源：Zotero 只读库（`immutable=1` 只读连接，不写 Zotero SQLite）+ 项目筛选台账；缺失字段保留为空/UNKNOWN，不猜测。当前 DOI 125/146，摘要 144/146，标题/作者/年份/期刊 146/146。
-- 原始 PDF 不提交到 Git；`data/` 与 `artifacts/` 已在 `.gitignore` 中排除。Zotero 里的原件不被修改或删除。
-- 详细清单与统计见 [docs/sources.md](docs/sources.md)。
-
-## 可选：接入 DeepSeek 归纳
-
-在启动服务的 shell 中设置环境变量（不要写进仓库）：
-
-```powershell
-$env:DEEPSEEK_API_KEY = '...'
-$env:CO2PR_LLM_MODEL = 'deepseek-chat'   # 可选，默认 deepseek-chat
-python -m co2pr_nb serve --db data\notebook.sqlite --port 8765
+```text
+Open Notebook（UI）
+  → FastAPI 后端
+  → LangGraph Runtime（load_session → plan_query → route → literature/numeric/metadata）
+  → 文献：MinerU 解析 → parse_units/chunk → FTS5 BM25 + bge-m3/FAISS → RRF → rerank → MMR → evidence_span
+  → 生成：evidence 摘录 或 DeepSeek claims JSON（evidence_id 强绑定/无效丢弃/回退 abstain）
+  → 数值：run.query(as-of/delay) → forecast/compare → View Artifact（Flint）
+  → 本地 sessions/claims/citations/receipts + LangSmith trace + verify/trace
+  → 评测：LangSmith dev experiments + Ragas；最终测试本地 sealed
 ```
 
-只发送问题与检索到的少量证据窗口（不发送整篇 PDF）；模型输出经过 JSON 与 evidence_id 校验；调用失败、网络错误或未配置 Key 时自动回退为证据摘录，并在回答里注明。
+## 文档导航
 
-## 文档
+- 架构：
+  - [架构文档索引](docs/architecture/README.md)（整体/功能/状态/图）
+  - [整体架构](docs/architecture/overall.md)
+  - 功能架构：
+    - [01 交互与工作台](docs/architecture/functional/01-interaction-workspace.md)
+    - [02 文献证据](docs/architecture/functional/02-literature-evidence.md)
+    - [03 Runtime 与会话](docs/architecture/functional/03-runtime-session.md)
+    - [04 共用本地工具](docs/architecture/functional/04-shared-tools.md)
+    - [05 数值分析](docs/architecture/functional/05-numeric-analysis.md)
+    - [06 寻踪、回执与核验](docs/architecture/functional/06-provenance-receipts.md)
+    - [07 独立评测](docs/architecture/functional/07-evaluation.md)
+    - [08 数据与契约](docs/architecture/functional/08-data-and-contracts.md)
+    - [09 View Artifact](docs/architecture/functional/09-view-artifacts.md)
+    - [10 RAG / 检索问答（最终方案）](docs/architecture/functional/10-rag-pipeline.md)
+- 实现：
+  - [最终模块实现表](docs/implementation/final-module-implementation.md)（S01–S13 / R01–R16）
+  - [模块复用/二开总表](docs/implementation/module-reuse-matrix.md)（自研/复用/二开）
+  - [当前实现状态与差距](docs/status.md)
+- 其他：[决策记录](docs/decisions.md)、[语料与 metadata](docs/sources.md)、[旧仓库归档](docs/archive.md)、[后续扩展](docs/roadmap.md)、[协作规则](AGENTS.md)
 
-- [AGENTS.md](AGENTS.md)：项目协作与证据规则
-- [docs/architecture/README.md](docs/architecture/README.md)：架构文档索引（整体 vs 功能、A–L 对照、状态图例）
-- [docs/final-module-implementation.md](docs/final-module-implementation.md)：最终模块实现表（系统 S01–S13 + RAG R01–R16）
-- [docs/module-reuse-matrix.md](docs/module-reuse-matrix.md)：各模块“自研 / 复用 / 二开”总表（含语料内工作与外部候选）
-- [docs/development-plan.md](docs/development-plan.md)：按选定技术栈（Open Notebook 二开、MinerU、LangGraph、LangSmith、View Artifact）整理的模块开发计划
-- [docs/architecture/overall.md](docs/architecture/overall.md)：**整体架构**（Agent 分层、Runtime、功能、工具、数据、评测与质量属性）
-- 功能架构：
-  - [01 交互与工作台](docs/architecture/functional/01-interaction-workspace.md)
-  - [02 文献解析、存储、召回与寻踪](docs/architecture/functional/02-literature-evidence.md)（原 `docs/architecture.md`，已归类为功能架构）
-  - [03 单一 Runtime 与会话](docs/architecture/functional/03-runtime-session.md)
-  - [04 共用的本地工具](docs/architecture/functional/04-shared-tools.md)
-  - [05 数值分析：趋势预测与条件比较](docs/architecture/functional/05-numeric-analysis.md)
-  - [06 寻踪、回执与核验](docs/architecture/functional/06-provenance-receipts.md)
-  - [07 独立评测与封存真值](docs/architecture/functional/07-evaluation.md)
-  - [08 数据与契约](docs/architecture/functional/08-data-and-contracts.md)
-  - [09 View Artifact（交互式输出工件）](docs/architecture/functional/09-view-artifacts.md)
-  - [10 RAG / 检索问答（拆细）](docs/architecture/functional/10-rag-pipeline.md)
-- [docs/decisions.md](docs/decisions.md)：关键决策记录（为什么新开项目、为什么这样选型）
-- [docs/sources.md](docs/sources.md)：语料清单、metadata 完整性、许可与来源
-- [docs/roadmap.md](docs/roadmap.md)：下一步路线与未完成边界
-- [docs/archive.md](docs/archive.md)：旧仓库的归档位置与可复用资产
+## 数据与事实源
 
-## 重建语料（可选）
+- 原始 PDF/SI/源表：只读；Zotero 原件不复制不改；上传副本 `data/sources/<sha>.pdf`。
+- 项目 SQLite `data/notebook.sqlite`：文献、解析、证据、会话、回执、运行观测、输出工件；FAISS 向量可重建。
+- 评测真值/人工标注：独立 `evals/sealed`，运行时/检索/模型不可读。
+- `data/`、`artifacts/`、`evals/dev`、`evals/sealed`、`evals/runs`、`.env` 不入 Git（`evals/runner/` 代码入库）；PDF 不随仓库分发。
 
-```powershell
-python -m co2pr_nb init --db data\notebook.sqlite
-python -m co2pr_nb import-zotero --db data\notebook.sqlite \
-  --mapping E:\CO2PR\docs\CO2PR-686-PDF-first\zotero-mapping.csv \
-  --screening E:\CO2PR\docs\CO2PR-686-PDF-first\screening-review.csv \
-  --zotero-db C:\Users\16976\Zotero\zotero.sqlite \
-  --results E:\CO2PR\docs\CO2PR-686-PDF-first\results.jsonl \
-  --report artifacts\import-report.json
-```
-
-或直接运行 `powershell -ExecutionPolicy Bypass -File scripts\rebuild_corpus.ps1`。
-
-## 仓库结构
+## 仓库结构（当前 + 目标）
 
 ```text
 CO2PR-Notebook/
-├── co2pr_nb/            # Python 包（仅标准库 + Poppler）
-│   ├── db.py            # SQLite schema 与连接
-│   ├── ingest.py        # Zotero 只读导入 / 本地 PDF 添加
-│   ├── parse.py         # Poppler 解析、版本化、分块
-│   ├── textnorm.py      # 中英术语别名、FTS 查询、摘录窗口
-│   ├── retrieval.py     # FTS5 BM25 + 范围 + 重排
-│   ├── qa.py            # 证据摘录 / 可选 LLM 归纳 / 引用绑定
-│   ├── llm.py           # DeepSeek 调用边界
-│   ├── provenance.py    # trace / verify
-│   ├── server.py        # 本地 HTTP 服务 + API + PDF 只读服务
-│   └── web/index.html   # 单页工作台
-├── tests/test_core.py   # 单元测试（含最小 PDF、篡改检测、LLM 伪造引用测试）
-├── docs/                # 架构、决策、语料、路线、归档
-├── scripts/             # 重建语料脚本
-├── data/                # SQLite 与上传副本（Git 忽略）
-└── artifacts/           # 导入报告、日志与验证产物（Git 忽略）
+├── co2pr_nb/                # 当前 Python 包（v0.1；后续扩展 FastAPI/LangGraph/RAG/解析/数值）
+├── co2pr_notebook_api/      # 目标：FastAPI 后端（deps: LangGraph/LangSmith/MinerU adapter 等）
+├── frontend/                # 目标：Open Notebook fork（Next.js/React）
+├── tests/                   # 单元/契约/集成/端到端
+├── docs/
+│   ├── architecture/        # 整体 + 功能架构 + diagrams
+│   ├── implementation/      # 最终实现表、复用/二开总表
+│   ├── status.md            # 当前状态/差距
+│   ├── decisions.md         # 决策
+│   ├── sources.md           # 语料/metadata
+│   ├── archive.md           # 旧仓库归档
+│   └── roadmap.md           # 后续扩展/非目标
+├── scripts/                 # 重建语料、生成架构图
+├── data/                    # SQLite、上传副本、FAISS/checkpoint（Git 忽略）
+├── artifacts/               # 导入报告、日志、导出（Git 忽略）
+└── evals/
+    ├── runner/              # 本地 sealed runner / evaluator 代码（入库）
+    ├── dev/ · sealed/       # 开发集 / 封存真值（Git 忽略）
+    └── runs/                # 本地运行报告/回执（Git 忽略）
 ```
 
-## 旧仓库如何处理
+## 可选：DeepSeek 归纳
 
-旧仓库 `E:\CO2PR`（最后一次提交 `145b811`）保留为归档：其中的文献获取工具、686 筛选台账、Zotero 工作流、架构演进记录都不删除。本仓库只通过只读方式复用其中的 `zotero-mapping.csv` / `screening-review.csv` / `results.jsonl` 与 Zotero 原始 PDF；不复用旧代码路径，避免历史耦合。详见 [docs/archive.md](docs/archive.md)。
+```powershell
+$env:DEEPSEEK_API_KEY = '...'
+$env:CO2PR_LLM_MODEL = 'deepseek-chat'   # 可选
+```
+
+只发送问题与检索到的有限证据窗口；模型只做 query planning/证据归纳；失败/未配置 Key 回退证据摘录并注明。
