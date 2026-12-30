@@ -1,8 +1,8 @@
 # 验收与风险
 
 日期：2026-12-31  
-定位：本文件给出最终方案的验收条件与已知风险，用于指导开发、评审与交付；不记录开发进度。  
-关联：[整体架构](architecture/overall.md)、[最终模块实现表](implementation/final-module-implementation.md)、[模块复用/二开总表](implementation/module-reuse-matrix.md)、[决策记录](decisions.md)、[README](../README.md)。
+定位：本文件给出最终方案的验收条件与已知风险，用于指导开发、评审与交付；不记录开发进度。阶段实施顺序、人工门与进度 checkbox 见 [阶段验收](phased-acceptance.md)。  
+关联：[整体架构](architecture/overall.md)、[最终模块实现表](implementation/final-module-implementation.md)、[模块复用/二开总表](implementation/module-reuse-matrix.md)、[阶段验收](phased-acceptance.md)、[决策记录](decisions.md)、[README](../README.md)。
 
 ## 1. 验收条件（最终目标）
 
@@ -11,7 +11,7 @@
 3. **混合 RAG**：30–50 条冻结问题上的开发集对照覆盖 BM25 vs hybrid/rerank 的 Recall@k、citation support、abstain、verify 与延迟；无效引用丢弃、无有效证据回退/abstain；不把未命中当不存在。
 4. **数值/时序**：Weseler/PiperION 数据经 `run.ingest` 进入 run store；基线与 1 个零样本基础模型可对照；as-of/delay 可见性与防泄漏检查通过；预测/比较结果生成可交互、可导出的 View Artifact；显式评分可复算。
 5. **观测/评测**：LangSmith 保存开发集 trace/experiments；Ragas 与自定义 evaluator 输出完整指标与失败清单；最终测试在本地 `evals/sealed` 只评一次、不调参；sealed 真值运行时不可读。
-6. **数据与安全边界**：SQLite v2（22 表）+ FTS5 + FAISS + 文件系统原件 + 独立 checkpoint + 独立 sealed 落地；原件只读、Zotero 只读、SHA 可复核；不存 PDF BLOB；不把整篇 PDF/真值外发模型或 LangSmith；事实源/派生/非事实源边界清楚。
+6. **数据与安全边界**：SQLite v2（22 表，含 FTS5 虚表）+ FAISS + 文件系统原件 + 独立 checkpoint + 独立 sealed 落地；原件只读、Zotero 只读、SHA 可复核；不存 PDF BLOB；不把整篇 PDF/真值外发模型或 LangSmith；事实源/派生/非事实源边界清楚。
 7. **工具与回执**：所有功能经统一工具契约访问数据；每次调用写 `tool_calls` 与回执；工具版本/模型版本/参数/输入结果哈希可回查；`verify` 按维度分级报告；人工复核写 `human_reviews`。
 8. **测试与复现**：契约/失败路径/幂等/篡改检测/隔离/端到端测试通过；数据版本、配置、模型/提示版本、种子与回执可复现；文档与实现一致。
 
@@ -28,7 +28,8 @@
 
 ## 3. 交付检查
 
-- 文档：相对链接检查 0 坏链；图与正文一致；术语/表名/字段/接口在各文档一致；不使用分期表述。
+- 文档：相对链接检查 0 坏链；图与正文一致；术语/表名/字段/接口在各文档一致；阶段划分、人工门与进度只在 [阶段验收](phased-acceptance.md) 维护。
+- 阶段：P0–P7 验收记录齐全；强制人工门已签字；[阶段验收](phased-acceptance.md) 第 3 节 checkbox 与验收记录一致；未通过或未闭环阶段未放行。
 - 数据：迁移/备份/回滚与一致性校验可执行；原件 SHA 复核通过；FTS/FAISS 重建可验证。
 - 测试：单元、契约、失败路径、隔离、端到端与评测隔离测试全部通过；原始文件、Zotero 与 sealed 不被修改。
 - 论文/答辩材料：模块—方法—评测对应清楚；开源依赖与归属明确；限制与失败案例如实呈现。

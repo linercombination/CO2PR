@@ -1,8 +1,8 @@
 # 后续扩展与非目标
 
 日期：2026-12-31  
-定位：已定最终范围全部在最终架构内（不分期）；本文件只记录**非目标**与**可选扩展**及其触发条件，不改变已定方案与验收口径。  
-关联：[decisions.md](decisions.md)（D-009）、[overall.md](architecture/overall.md)、[final-module-implementation.md](implementation/final-module-implementation.md)、[07 独立评测](architecture/functional/07-evaluation.md)、[acceptance.md](acceptance.md)、[sources.md](sources.md)。
+定位：已定最终范围全部在最终架构内，不按阶段裁剪；阶段实施与人工验收见 [phased-acceptance.md](phased-acceptance.md)。本文件只记录**非目标**与**可选扩展**及其触发条件，不改变已定方案与验收口径。  
+关联：[decisions.md](decisions.md)（D-009）、[overall.md](architecture/overall.md)、[final-module-implementation.md](implementation/final-module-implementation.md)、[07 独立评测](architecture/functional/07-evaluation.md)、[acceptance.md](acceptance.md)、[phased-acceptance.md](phased-acceptance.md)、[sources.md](sources.md)。
 
 ## 1. 定位
 

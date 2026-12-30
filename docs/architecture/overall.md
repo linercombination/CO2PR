@@ -95,7 +95,7 @@ flowchart TB
 | L2 后端与 Runtime | API 收口；LangGraph 编排；会话/预算/检查点；模型网关；LangSmith trace | FastAPI/Pydantic/OpenAPI；LangGraph + `langgraph-checkpoint-sqlite`；LangSmith；DeepSeek 仅规划/归纳 |
 | L3 功能服务 | 文献/证据、RAG、数值、View Artifact、寻踪、评测 | MinerU；FTS5+bge-m3/FAISS+RRF+reranker；run store/Chronos 等；Flint；provenance；LangSmith/Ragas/sealed |
 | L4 共用本地工具 | 确定性、可审计、带契约的工具 | source/evidence/provenance/run/forecast/compare/artifact；allowlist/schema/回执；不调用 LLM/不读真值 |
-| L5 数据与存储 | 事实源、派生索引、原件、真值隔离 | SQLite v2（22 表）+FTS5+FAISS 可重建；文件系统原件；checkpoint 独立；sealed 独立 |
+| L5 数据与存储 | 事实源、派生索引、原件、真值隔离 | SQLite v2（22 表，含 FTS5 虚表）+FAISS 可重建；文件系统原件；checkpoint 独立；sealed 独立 |
 
 ## 5. 请求生命周期
 

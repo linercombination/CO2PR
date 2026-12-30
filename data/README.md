@@ -33,7 +33,7 @@ flowchart TB
 
 | 路径 | 内容 | 说明 |
 | --- | --- | --- |
-| `notebook.sqlite` | 项目库（SQLite WAL）：22 表 + FTS5 | 文献、解析、证据、会话、回执、运行观测、输出工件；迁移到目标 22 表 |
+| `notebook.sqlite` | 项目库（SQLite WAL）：22 张表（含 FTS5 虚表） | 文献、解析、证据、会话、回执、运行观测、输出工件；迁移到目标 22 表 |
 | `notebook.sqlite-wal` / `-shm` | WAL 临时文件 | 正常关闭后可能消失；备份时保持一致性 |
 | `sources/<sha>.pdf` | 上传/外部引入的 PDF 副本 | 按 SHA-256 命名；Zotero 导入不复制 |
 | `faiss/` | bge-m3（1024 维）向量索引 | 可重建，不作为事实源 |
