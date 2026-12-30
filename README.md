@@ -6,7 +6,9 @@
 
 当前状态：**MVP 已可运行**。语料为 Zotero 中已整理的 146 篇 CO₂RR 文献（正文 PDF，SHA-256 全部与项目台账核对一致）；默认**离线证据摘录模式**，不调用任何外部模型；配置 `DEEPSEEK_API_KEY` 后可切换为 AI 归纳，但仍只允许引用检索到的证据。
 
-![CO2PR Notebook 架构](docs/architecture.png)
+![CO2PR Agent 整体架构](docs/architecture/diagrams/overall.png)
+
+> 上图是**整体架构**（入口 → 单一 Runtime/会话 → 功能服务 → 共用本地工具 → 数据/存储 → 结果/回执/出处 → 独立评测）。文献解析/问答只是其中一个功能，见 [功能架构 02](docs/architecture/functional/02-literature-evidence.md)。当前已实现范围用绿色/“已实现”标注，规划能力用灰色/“规划”标注。
 
 ## 快速开始
 
@@ -65,7 +67,17 @@ python -m co2pr_nb serve --db data\notebook.sqlite --port 8765
 ## 文档
 
 - [AGENTS.md](AGENTS.md)：项目协作与证据规则
-- [docs/architecture.md](docs/architecture.md)：架构、模块、数据表、检索与引用链
+- [docs/architecture/README.md](docs/architecture/README.md)：架构文档索引（整体 vs 功能、A–L 对照、状态图例）
+- [docs/architecture/overall.md](docs/architecture/overall.md)：**整体架构**（Agent 分层、Runtime、功能、工具、数据、评测与质量属性）
+- 功能架构：
+  - [01 交互与工作台](docs/architecture/functional/01-interaction-workspace.md)
+  - [02 文献解析、存储、召回与寻踪](docs/architecture/functional/02-literature-evidence.md)（原 `docs/architecture.md`，已归类为功能架构）
+  - [03 单一 Runtime 与会话](docs/architecture/functional/03-runtime-session.md)
+  - [04 共用的本地工具](docs/architecture/functional/04-shared-tools.md)
+  - [05 数值分析：趋势预测与条件比较](docs/architecture/functional/05-numeric-analysis.md)
+  - [06 寻踪、回执与核验](docs/architecture/functional/06-provenance-receipts.md)
+  - [07 独立评测与封存真值](docs/architecture/functional/07-evaluation.md)
+  - [08 数据与契约](docs/architecture/functional/08-data-and-contracts.md)
 - [docs/decisions.md](docs/decisions.md)：关键决策记录（为什么新开项目、为什么这样选型）
 - [docs/sources.md](docs/sources.md)：语料清单、metadata 完整性、许可与来源
 - [docs/roadmap.md](docs/roadmap.md)：下一步路线与未完成边界

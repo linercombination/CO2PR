@@ -41,3 +41,11 @@
 ## D-009 暂不做的事
 - 不做数值趋势/预测/条件比较工具、封存真值评测、多笔记本/账户、Zotero 写回、表格数字化、全量 OCR、向量库。
 - **原因**：先把“文献 → 解析 → 检索 → 带出处回答 → 回查”闭环跑通并验证；这些能力在旧仓库有研究基础，待新闭环稳定后按路线接入。
+
+## D-010 架构文档拆分为“整体架构 + 功能架构”
+- **背景**：原先的 `docs/architecture.md` 只覆盖文献解析、存储、召回与问答，是单个功能的架构，不覆盖整个 Agent 的入口、Runtime/会话、数值分析、共用工具、寻踪、评测与数据边界；用户指出应归类为功能架构，并补充整体架构与各功能架构。
+- **决策**：将原文档迁移为 `docs/architecture/functional/02-literature-evidence.md`；新增 `docs/architecture/overall.md`（整体 Agent 架构）、`docs/architecture/README.md`（索引/状态图例/A–L 对照）、其余功能架构 01/03/04/05/06/07/08；同时生成整体、功能总览、Runtime、数值、评测五张图，旧图归位为 `diagrams/literature-evidence.png`。明确区分 ✅ 已实现 / 🟡 部分·雏形 / ⬜ 规划。
+- **关键变化**：新增目标 Runtime 形态（Session Manager / Router / Executor / Tool Dispatcher / Model Gateway / Context-Memory）、工具契约与目录、数值运行/观测与防泄漏、评测隔离与封存真值、统一数据契约。当前代码**没有**因此改变：文献问答仍是唯一完整实现的路径，Runtime 为薄实现，数值/评测/通用工具调度仍为规划。
+- **影响/代价**：文档增多（1 篇整体 + 8 篇功能 + 索引 + 6 张图）；后续改架构需同步 `overall`/对应功能文档/`decisions` 并重画图；未实现能力明确标注，避免把规划误读为已落地。
+- **关联**：`docs/architecture/README.md`、`docs/architecture/overall.md`、`docs/architecture/functional/*.md`、`scripts/draw_architectures.py`、`scripts/draw_architecture.py`。
+

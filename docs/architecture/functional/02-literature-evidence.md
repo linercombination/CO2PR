@@ -1,7 +1,10 @@
-# 架构设计（MVP v0.1）
+# 功能架构 02：文献解析、存储、召回与寻踪
 
 日期：2026-12-31  
-状态：已实现（本仓库最小闭环）。不包含数值预测、表格/图表级解析、向量检索与独立评测。
+状态：✅ 已实现（本仓库最小闭环）。  
+定位：这是**功能架构**（文献证据问答这一功能），不是整个 Agent 的整体架构；整体分层、Runtime、入口、数值与评测见 [../overall.md](../overall.md) 与 [README.md](../README.md)。
+
+> 不含：数值预测、表格/图表级解析、OCR、向量检索与独立评测；这些属于其他功能或后续阶段。
 
 ## 1. 目标与边界
 
@@ -13,7 +16,7 @@
 
 ## 2. 架构图
 
-![架构图](architecture.png)
+![文献证据功能架构图](../diagrams/literature-evidence.png)
 
 ```mermaid
 flowchart TD
@@ -41,7 +44,7 @@ flowchart TD
 
 | 模块 | 职责 |
 | --- | --- |
-| `co2pr_nb/db.py` | SQLite schema（12 张表 + FTS5 + 触发器）、连接、回执写入、SHA 工具 |
+| `co2pr_nb/db.py` | SQLite schema（11 张常规表 + 1 个 FTS5 虚拟表 + 触发器）、连接、回执写入、SHA 工具 |
 | `co2pr_nb/ingest.py` | Zotero 只读 metadata 读取、mapping/screening/results 导入、SHA 复核、`add_pdf` 上传、来源回执 |
 | `co2pr_nb/parse.py` | Poppler `pdfinfo` + `pdftotext` 读取顺序抽取；连字/断行连字符清理；段落切块；跳过参考文献；`parse_version` 版本化；低文本页/覆盖率记录 |
 | `co2pr_nb/textnorm.py` | 中英领域别名、英文缩略语/同义词、停用词、FTS5 查询构造、原文摘录窗口选择 |
@@ -123,3 +126,24 @@ claim → citation → chunk_uid → parse_id → parse_version(parser, version,
 - 没有数值运行库、趋势/比较工具；问题若涉及“多少小时/电压/FE 数值”只能返回原文摘录，后续接入 `science_run/observation` 并分离“作者报告值”和原表值。
 - 没有封存真值评测；下一步建立 20–30 条冻结问题 + 人工标注证据片段，评检索命中、引用支持度与弃答正确性。
 - Web 工作台是单用户本地原型，无账户/多笔记本/并发隔离；上传仅支持 PDF；`data/` 与 `artifacts/` 不入 Git。
+
+## 7. 与其他功能/整体架构的关系
+
+| 关系 | 说明 |
+| --- | --- |
+| 上游：入口 01 | CLI/Web 把问题、scope、mode 交给 Runtime；本功能不直接面向最终用户 |
+| 上游：Runtime 03 | 目标形态由 Runtime 路由到 `literature.ask` 并经工具调度；**当前 `qa.ask` 是薄运行时，直接调用本功能的检索/摘录函数** |
+| 工具 04 | 目标工具：`evidence.search` / `evidence.read` / `evidence.excerpt` / `evidence.verify`；当前实现是 `retrieval.search` + `textnorm.best_excerpt` + `provenance.verify_session`，尚未统一注册/契约化 |
+| 数据 08 | 写 `sources/artifacts/parse_versions/pages/chunks/sessions/claims/citations/retrieval_log/receipts`；只读原始 PDF/Zotero |
+| 下/旁路：寻踪 06 | `trace` 读取本功能产生的 citation/chunk/parse 链；`verify` 重算哈希、重抽页 |
+| 评测 07 | 评测只读本功能导出的 `ask` 结果/回执与封存真值；运行时不读真值 |
+| 数值 05 | 数值功能独立使用 `science_run/observation`；文献中的作者报告值与运行原值不混用；同一 `source_id/DOI` 可用于关联 |
+| 解析边界 | 解析器版本变化产生新 `parse_id`；旧 citation 仍指向历史 `parse_id`，不因重解析失效 |
+
+## 8. 当前实现验收
+
+- 全量导入：146 篇，SHA-256 146/146 与 `results.jsonl` 一致；解析 135 ok + 11 partial（低文本页标记），0 failed；3,035 页、13,398 块。
+- 单测 7 项通过：导入/解析/检索/范围/证据引用/篡改检测/LLM 伪造引用回退。
+- 手工/接口抽查：中文稳定性、英文洪泛、中文 EIS 预警、英文长时运行四类问题均返回引用；`verify` 5/5 通过。
+- 已知限制：无 OCR、无表格/图注锚点、无向量检索、无正式评测；11 篇低文本页；文献参考文献块为启发式过滤。
+

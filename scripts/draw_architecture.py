@@ -98,7 +98,7 @@ arrow([(300, 560), (300, 650)], color="#4B5563", dashed=True, label="CLI / Web �
 d.text((60, 840), "边界：① 仅正文 PDF（不含 SI / 源表 / 图内曲线）；② 页级引用，无 bbox / 表格单元 / 图注锚点；③ 低文本页已标记未 OCR；④ 无向量检索；", font=f(15), fill="#4B5563")
 d.text((60, 866), "⑤ 无数值预测/趋势/比较工具与封存真值评测；⑥ 单用户本地原型，上传仅 PDF。这些属于 roadmap，不是已实现能力。", font=f(15), fill="#4B5563")
 d.text((60, 900), "数据：146 篇 Zotero 已核验文献 · 3,035 页 · 13,398 检索块 · 135 完整解析 + 11 含低文本页 · 原件 594.6 MB（不入 Git）", font=f(15), fill="#6B7280")
-d.text((60, 932), "图源：docs/architecture.md；代码：co2pr_nb/。", font=f(14), fill="#87938b")
+d.text((60, 932), "图源：docs/architecture/functional/02-literature-evidence.md；代码：co2pr_nb/。", font=f(14), fill="#87938b")
 
-img.save(r"E:\CO2PR-Notebook\docs\architecture.png")
+img.save(r"E:\CO2PR-Notebook\docs\architecture\diagrams\literature-evidence.png")
 print("saved", img.size)

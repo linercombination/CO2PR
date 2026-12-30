@@ -22,6 +22,6 @@
 ## 修改后的检查
 
 - 改代码：运行 `python -m unittest discover -s tests -v`；涉及真实语料时再跑一次 `status`、`ask`、`trace`、`verify`。
-- 改架构/数据表/引用契约：同步更新 `docs/architecture.md` 与 `docs/decisions.md`。
+- 改架构/数据表/引用契约：同步更新 `docs/architecture/overall.md`、对应的 `docs/architecture/functional/*.md` 与 `docs/decisions.md`；整体/功能图按 `scripts/draw_architectures.py` 重新生成。
 - 新增语料或元数据来源：更新 `docs/sources.md`，记录来源、数量、校验方式与缺失项。
 - 交付说明：写清改了什么、证据/文件位置、未解决问题与下一步；不把计划说成已完成。
