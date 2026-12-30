@@ -49,3 +49,11 @@
 - **影响/代价**：文档增多（1 篇整体 + 8 篇功能 + 索引 + 6 张图）；后续改架构需同步 `overall`/对应功能文档/`decisions` 并重画图；未实现能力明确标注，避免把规划误读为已落地。
 - **关联**：`docs/architecture/README.md`、`docs/architecture/overall.md`、`docs/architecture/functional/*.md`、`scripts/draw_architectures.py`、`scripts/draw_architecture.py`。
 
+## D-011 存储选型：数据库 + 文件系统混合，而非全文件或全 BLOB
+- **背景**：用户询问“现在用文件系统存储，是不是应该用数据库实现”。需要澄清旧仓库 PaperStore（filesystem-first：record.json/metadata 快照/PDF/报告）与新项目的差别，并固定后续选型。
+- **决策**：结构化记录（metadata、筛选、解析版本、证据、会话、回执、运行观测、评测索引）用 SQLite（单机 MVP；规模化迁 PostgreSQL）；原始大文件（PDF、SI、原始表、图表/模型产物）放文件系统/对象存储，数据库只存 SHA-256、路径/URI、角色、来源、许可与版本。当前新项目已经如此：`data/notebook.sqlite` + 原件路径引用，不存 BLOB。
+- **理由**：数据库给事务/外键/查询/去重/版本/一致性；文件系统给大文件、Range 读取、备份/迁移、内容寻址与权限边界。全文件会重现旧仓库多源台账对不上的问题；全 BLOB 会让库膨胀、备份/并发/流式读取变差。
+- **边界**：小文件/单文件便携可例外存 BLOB，但不作为默认；评测真值仍放独立受保护库/目录；运行时/检索/模型不可读。
+- **关联**：`docs/architecture/functional/08-data-and-contracts.md` §1.1、`docs/architecture/overall.md` L5。
+
+
