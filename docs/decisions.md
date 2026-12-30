@@ -56,4 +56,12 @@
 - **边界**：小文件/单文件便携可例外存 BLOB，但不作为默认；评测真值仍放独立受保护库/目录；运行时/检索/模型不可读。
 - **关联**：`docs/architecture/functional/08-data-and-contracts.md` §1.1、`docs/architecture/overall.md` L5。
 
+## D-012 选定技术栈与开发计划（v0.2，待实现）
+- **背景**：毕业设计为非商业研究，开源许可不是主要约束；用户决定用成熟开源组件加速，并明确：交互工作台二开 Open Notebook 并保留我们的 citation/trace/PDF 服务；文献解析用 MinerU；Agent Runtime 用 LangGraph 编排；观测/评测直接用与 LangGraph 配套的 LangSmith；图表/导出/表格图数字化做成模型/工具输出 JSON、前端渲染交互的 View Artifact。
+- **决策**：采用上述技术栈；RAG 分阶段：R0 保留 FTS5 + MinerU 结构 chunk + 过滤/数值约束/evidence_span + 30–50 条 dev 集；R1 再按评测引入 embedding + RRF + rerank；R2 LangGraph 多跳/跨篇、表格/SI、numeric 路由与 View Artifact；R3 LangSmith 实验/Ragas + 本地封存测试。LangSmith 只做追踪/开发集评测，本地 `receipts`/evidence chain 与 sealed truth 仍是事实源；Open Notebook 只做 UI 不接管 RAG/事实源。
+- **当前状态**：仅选型与计划；现有代码未按此重构。详细模块、依赖、验收与阶段见 [development-plan.md](development-plan.md)；架构文档随 P0/P1 实现同步更新。
+- **代价/风险**：新增 FastAPI/LangGraph/LangSmith/MinerU/Open Notebook 集成复杂度；Open Notebook 前端耦合、LangSmith 云端数据边界、MinerU CPU/Windows 环境、embedding/rerank 延迟需 PoC；不把规划写成已实现。
+- **关联**：`docs/development-plan.md`、`docs/architecture/overall.md`、`docs/architecture/functional/03-runtime-session.md`、`05-numeric-analysis.md`、`07-evaluation.md`、`08-data-and-contracts.md`。
+
+
 

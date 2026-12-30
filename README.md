@@ -68,6 +68,7 @@ python -m co2pr_nb serve --db data\notebook.sqlite --port 8765
 
 - [AGENTS.md](AGENTS.md)：项目协作与证据规则
 - [docs/architecture/README.md](docs/architecture/README.md)：架构文档索引（整体 vs 功能、A–L 对照、状态图例）
+- [docs/development-plan.md](docs/development-plan.md)：按选定技术栈（Open Notebook 二开、MinerU、LangGraph、LangSmith、View Artifact）整理的模块开发计划
 - [docs/architecture/overall.md](docs/architecture/overall.md)：**整体架构**（Agent 分层、Runtime、功能、工具、数据、评测与质量属性）
 - 功能架构：
   - [01 交互与工作台](docs/architecture/functional/01-interaction-workspace.md)

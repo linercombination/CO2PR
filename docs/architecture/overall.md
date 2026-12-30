@@ -4,6 +4,8 @@
 状态：**当前实现 + 目标架构**（明确标注哪些已落地、哪些仍是规划）  
 范围：整个 CO₂RR 科研智能体系统——入口、单一 Runtime/会话、功能服务、共用本地工具、数据与存储、结果/回执/寻踪、独立评测。各功能内部细节见 [functional/](functional/) 与 [README.md](README.md)。
 
+> **2026-12-31 技术栈选定（v0.2，待实现）**：交互工作台二开 Open Notebook（保留我们的 citation/trace/PDF 服务）；解析用 MinerU；Runtime 用 LangGraph；观测/开发集评测用 LangSmith（本地封存真值保留）；输出图表/表单/数字化用 View Artifact。当前代码仍为 v0.1 的文献证据闭环；模块任务、阶段与验收见 [../development-plan.md](../development-plan.md)。
+
 ## 1. 系统定位与边界
 
 研究目标（导师题目）：**科研智能体辅助的 CO₂ 电还原稳定性表征与时序预测**。本项目的系统定位是**混合式科研智能体**：

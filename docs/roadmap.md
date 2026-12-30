@@ -1,5 +1,7 @@
 # 路线与未完成边界
 
+> 2026-12-31 更新：选定技术栈后的模块开发计划（M01–M14、P0–P3、RAG R0–R3）见 [development-plan.md](development-plan.md)。本文件保留早期路线概述。
+
 ## 已完成（v0.1）
 - 146 篇 Zotero 已核验文献导入（metadata + SHA 校验 + 解析 + 分块 + FTS5）。
 - 显式范围检索、中英领域别名、证据摘录回答、可选 DeepSeek 归纳与引用校验、回退。
