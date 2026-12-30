@@ -79,6 +79,7 @@ python -m co2pr_nb serve --db data\notebook.sqlite --port 8765
   - [06 寻踪、回执与核验](docs/architecture/functional/06-provenance-receipts.md)
   - [07 独立评测与封存真值](docs/architecture/functional/07-evaluation.md)
   - [08 数据与契约](docs/architecture/functional/08-data-and-contracts.md)
+  - [09 View Artifact（交互式输出工件）](docs/architecture/functional/09-view-artifacts.md)
 - [docs/decisions.md](docs/decisions.md)：关键决策记录（为什么新开项目、为什么这样选型）
 - [docs/sources.md](docs/sources.md)：语料清单、metadata 完整性、许可与来源
 - [docs/roadmap.md](docs/roadmap.md)：下一步路线与未完成边界

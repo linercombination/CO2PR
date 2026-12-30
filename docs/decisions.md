@@ -63,5 +63,12 @@
 - **代价/风险**：新增 FastAPI/LangGraph/LangSmith/MinerU/Open Notebook 集成复杂度；Open Notebook 前端耦合、LangSmith 云端数据边界、MinerU CPU/Windows 环境、embedding/rerank 延迟需 PoC；不把规划写成已实现。
 - **关联**：`docs/development-plan.md`、`docs/architecture/overall.md`、`docs/architecture/functional/03-runtime-session.md`、`05-numeric-analysis.md`、`07-evaluation.md`、`08-data-and-contracts.md`。
 
+## D-013 图表渲染选定 microsoft/flint-chart（MIT）
+- **背景**：用户提出用 `microsoft/flint-chart` 做 View Artifact 的图表展示/二开。核对其仓库：MIT、v1.1（2026-11 更新）、52 种图、5 个渲染后端（Vega-Lite/ECharts/Chart.js/Plotly/Excel）、14 个主题、23 个交互预设、React `<FlintChart>`/`mountChart`、PNG/SVG/原生 spec 导出、MCP server；Python port 仅预览源码未发布。核心用途正是让 AI agent 用简短、可编辑的图表 spec 生成图表。
+- **决策**：View Artifact 的 `chart` 类型使用 Flint 作为渲染/编译层，作为 Open Notebook React 前端的直接依赖 + 薄包装，先不 fork；MIT 允许后续按需二开模板/主题/后端。`data` 必须来自确定性工具，LLM 只可生成/修改 `chart_spec`/注释并需校验；`provenance` 记录工具/run/参数/data_hash/flint_version；其他 artifact 类型（table/form/timeline/evidence/digitized_*）用各自组件。
+- **边界/风险**：Flint 的 Python port 未发布，后端 Python 不直接依赖；由前端/Node helper/MCP 编译或后端只存 spec，前端 Flint 渲染；先 PoC 多序列 FE、Nyquist 散点、误差棒/对比图，若个别科学图不支持则对该类型回退 ECharts/Vega-Lite，不整体换框架；语义交互（hover/brush）用 Flint，会改变权威数值的 as-of/筛选交互必须回调后端重算。
+- **关联**：`docs/architecture/functional/09-view-artifacts.md`、`docs/development-plan.md` M11、[flint-chart](https://github.com/microsoft/flint-chart)。
+
+
 
 

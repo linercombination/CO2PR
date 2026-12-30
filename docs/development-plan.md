@@ -12,7 +12,7 @@
 | 文献解析 | **MinerU**（可选适配器；Poppler 仍作基线与回退） | 负责版面/表格/公式/图注/OCR；输出映射到我们的 parse_units，版本化 |
 | Agent Runtime | **LangGraph** | 编排 Ask/Trend/Compare 等图；工具确定性；模型只在 synthesis/可选 query rewrite 节点 |
 | 观测与评测 | **LangSmith**（开发集/追踪/实验）+ 本地封存真值 | 本地 `receipts`/evidence chain 仍是事实源；sealed test truth 不上传到运行时可见数据集 |
-| 输出物 | **View Artifact**：模型/工具输出 JSON → 前端渲染交互图表/表单 | 数值必须由确定性工具产出；LLM 只写 spec/注释；artifact 带 provenance/哈希 |
+| 输出物 | **View Artifact**：模型/工具输出 JSON → 前端渲染交互图表/表单；图表用 **microsoft/flint-chart**（MIT；52 图/5 后端/23 交互，React 组件） | 数值必须由确定性工具产出；LLM 只写 Flint chart_spec/注释；artifact 带 provenance/哈希/flint_version；详见 [09-view-artifacts.md](architecture/functional/09-view-artifacts.md) |
 | 存储 | SQLite 事实源 + 文件系统原件（混合存储） | 保持“数据库存结构化记录/索引，文件系统存 PDF/SI/原始文件” |
 | RAG | 先 FTS5 + 结构感知 chunk；R1 再评估 dense + rerank | 不先上向量库；以评测决定是否混合检索 |
 
@@ -37,7 +37,7 @@
 | M08 | FastAPI 后端 | 标准库 HTTP server | 用 FastAPI 收口现有接口：`/api/ask`、`/api/session`、`/api/sources`、`/api/source`、`/api/trace`、`/api/verify`、`/pdf/<sha>`、`/api/upload`；新增 `/api/artifacts`、`/api/review`、`/api/health`；OpenAPI；错误语义保持一致 | M07 | CLI/现有 UI 兼容；Open Notebook 能调用；并发/错误处理；接口契约测试 | P0 |
 | M09 | Open Notebook UI 二开 | 自研单页 | fork Open Notebook 前端；API client 指向我们的 FastAPI；保留/实现 citation 卡片、页码、打开原文、trace/verify；加入 View Artifact 渲染面板；映射 notebook/source/chat；隐藏/替换其 RAG 设置 | M08/M11 | 来源列表→提问→引用→原文跳页→核验闭环；不出现两套 RAG/两个事实源；UI 验收 | P1 |
 | M10 | LangSmith + 本地封存评测 | 7 单测 + 手工抽查 | LangSmith project/env；LangGraph/工具 trace；dev dataset + experiment；自定义 evaluator（citation support/abstain/scope）；Ragas（faithfulness/context）；本地 `evals/sealed` + runner；指标导出 | M06/M07 | 30–50 条冻结问题；dev 可复跑；sealed test 只读本地；报告含分母/失败清单；无泄漏 | P1–P2 |
-| M11 | View Artifact | 无图表/导出 | `output_artifacts` 表 + JSON schema（chart/table/form/timeline/evidence/digitized_*）；后端生成/校验/哈希；前端 ECharts 或 Vega-Lite + JSON Schema 表单；交互回调工具重算；导出 PNG/SVG/CSV；人工确认写 review | M01/M08/M09 | 首个小 demo：`forecast.trend` JSON → 交互图（as-of 滑块）；表单可提交人工核验；artifact 可追溯数据/参数 | P1–P2 |
+| M11 | View Artifact | 无图表/导出 | `output_artifacts` 表 + JSON schema（chart/table/form/timeline/evidence/digitized_*）；后端生成/校验/哈希；前端 **Flint（`<FlintChart>`）** 渲染 chart + 表格/JSON Schema 表单/时间线/证据卡；Flint 语义事件 + 后端重算；导出 PNG/SVG/CSV/JSON；人工确认写 review | M01/M08/M09 | 首个小 demo：`forecast.trend` JSON → Flint 交互图（as-of 滑块回调后端）；表单可提交人工核验；artifact 可追溯数据/参数/flint_version | P1–P2 |
 | M12 | 数值/时序 | 未实现；本机 Weseler TXT 可用 | `run.ingest/read/query`；persistence/early mean/trend 基线；Chronos/TimesFM/Moirai 中选 1 个零样本基线；必要时 AdaPTS/TFMAdapter 选 1 个；as-of/delay/预测/评分分离；输出 View Artifact；LangSmith 评测 | M01/M07/M11 | 导入 Weseler/PiperION；基线+基础模型对照；无未来泄漏；图表/回执可追溯；不拿电池/RUL 结果当 CO2RR 结论 | P2 |
 | M13 | 领域规则与标注 | 别名表、低文本标记 | 扩充 CO2RR 术语/单位/中文别名；数值/时长约束解析；OCR/低文本页可信度；人工复核表单与标注规范；评测集问题/真值/证据标注 | M05/M10/M11 | 标注可追溯；歧义/未知记 UNKNOWN；人工复核状态可查 | P1–P2 |
 | M14 | 文档/测试/交付 | README/架构/决策/测试 | 架构文档 v2 同步（LangGraph/LangSmith/MinerU/Open Notebook/Artifacts/RAG）；端到端测试；演示脚本；论文/答辩材料（模块-方法-评测对应） | 全部 | 文档与实现一致；测试通过；可复现演示 | 持续 |
@@ -109,5 +109,5 @@
 1. Open Notebook 是只 fork 前端还是也把后端 FastAPI 合并？建议先只 fork 前端，边界清晰；需要 spike 确认改造量。
 2. LangSmith 云端 vs 自托管：毕设建议云端；如数据不能出域，换 Langfuse 自托管。
 3. Embedding/reranker 具体模型：先 R0 评测，再在 bge-m3 vs multilingual-e5-base 中选；CPU 延迟实测。
-4. Artifact 渲染：ECharts 还是 Vega-Lite；建议先选一个做 PoC，再统一 schema。
+4. Artifact 图表渲染：**已定 microsoft/flint-chart**（MIT；见 D-013 与 09-view-artifacts.md）；下一步做 Flint × Open Notebook React 的 PoC，验证多序列 FE/Nyquist/误差棒/导出。
 5. MinerU 首批范围：先 SI/表格密集论文，不立即替换全量 146 篇。
