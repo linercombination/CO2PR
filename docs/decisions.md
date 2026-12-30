@@ -1,0 +1,43 @@
+# 决策记录
+
+格式：编号 · 日期 · 状态 · 背景 → 决策 → 影响/代价。当前均为 2026-12-31 的 MVP 决策。
+
+## D-001 干净重启，旧仓库归档
+- **背景**：旧仓库积累了大量研究文档、筛选台账、多个分支与两套 MVP 实验；用户反馈文献整理乱、很多 metadata 没整理，希望重新整理项目文档、保留原始文献、从新开始构建项目。
+- **决策**：新建 `E:\CO2PR-Notebook`，只保留一套清晰文档与 MVP 代码；旧仓库 `E:\CO2PR`（`145b811`）保留为归档，不删除、不迁移旧代码；原始 PDF 与 Zotero 原样保留。
+- **代价**：两套仓库短期并存；旧仓库的采集工具/686 台账以只读方式被引用。
+
+## D-002 语料选定：Zotero 已核验的 146 篇
+- **背景**：Zotero 中已有 146 条 `CO2PR` 保留文献（正文 PDF 594.6 MB，SHA 全部与项目台账一致），metadata 由 Zotero 维护；686 条筛选台账里其余文献尚未全部取得可读 PDF。
+- **决策**：MVP 先导入 146 篇已核验正文；metadata 读 Zotero 只读库（`immutable=1`）+ `screening-review.csv`；`results.jsonl` 的 `pdf_sha256` 用作导入校验。DOI 缺失的 21 篇保留空值，不猜。
+- **代价**：语料以已取得正文的文献为主，存在获取偏差；excluded/pending 暂不在库中；后续按需补 SI/源表。
+
+## D-003 原件只引用、不复制；上传才复制
+- **决策**：Zotero 导入的 PDF 只记录绝对路径 + SHA-256，读时/核验时复核；上传 PDF 复制到 `data/sources/<sha>.pdf`，同样按 SHA 定位；SQLite 不存 BLOB。
+- **代价**：Zotero 文件移动/删除会导致来源不可用，但 `verify` 会明确报 `source_file_missing`；比复制 594 MB 更干净，也避免与 Zotero 双份原件。
+
+## D-004 解析：Poppler 读取顺序 + 页/块级切块；暂不上 MinerU/OCR
+- **背景**：本机无独立 GPU；146 篇以英文电子版论文为主，文字层可用。
+- **决策**：用 Poppler `pdftotext -enc UTF-8`（读取顺序，不用 `-layout`）抽纯文本，清理连字/断行连字符；按段落约 900 字符切块，跳过参考文献；记录 `parse_version`、页覆盖率、低文本页；暂不接 MinerU/OCR/表格单元。
+- **代价**：没有 bbox/表格单元/图注锚点；双栏或复杂 PDF 的阅读顺序可能不完美；扫描页标记为低文本；这些留给后续路线。
+
+## D-005 存储：单 SQLite + FTS5，不引入向量库
+- **决策**：一个 `data/notebook.sqlite` 保存 sources/artifacts/parse_versions/pages/chunks/sessions/claims/citations/retrieval_log/receipts；FTS5 外部内容表 + porter tokenizer。
+- **代价**：无语义召回；中文问题依赖领域别名表；后续若评测发现召回缺口，再在 FTS5 上叠加向量混合。
+
+## D-006 检索：显式范围 + 双语别名 + 确定性重排
+- **决策**：范围 all/core/topic/method/background/source:id；查询扩展中英术语与缩写；BM25 候选后按术语覆盖/标题命中重排、去重、每篇上限 3；每篇/范围写入回执；零命中严格 abstain。
+- **代价**：中文提问依赖领域词表，非领域词可能识别不到；不擅自用 LLM 改写查询（避免不可复现）；可后续加“模型查询改写”但须记录并允许关闭。
+
+## D-007 答案：离线证据摘录为默认；LLM 只做可选归纳
+- **背景**：当前环境未配置 `DEEPSEEK_API_KEY`，且用户要求答案可追溯。
+- **决策**：默认 `evidence` 模式直接返回最相关原文片段 + 页码 + 引用；配置 Key 后可 `llm` 模式，模型只收到问题和证据窗口，输出 JSON claims + evidence_ids；校验失败/网络失败/Key 缺失自动回退并在 note 说明。
+- **代价**：离线模式回答是英文摘录、不是中文综述；LLM 模式质量依赖模型且会产生调用费用；二者都不等于人工核验。
+
+## D-008 寻踪与核验：引用必须能重算回原件
+- **决策**：持久化 sessions/claims/citations/receipts；citation 存精确 quote、页、chunk_uid、sha、source；`trace` 输出完整链；`verify` 重算原件 SHA-256、重读存储页文本与当前 Poppler 重抽取页、核对 quote。
+- **代价**：`verify` 需读原件，批量核验会慢；OCR/低文本页只给 warning，不代表语义正确；人工复核状态尚未接入 UI（预留 verification 字段）。
+
+## D-009 暂不做的事
+- 不做数值趋势/预测/条件比较工具、封存真值评测、多笔记本/账户、Zotero 写回、表格数字化、全量 OCR、向量库。
+- **原因**：先把“文献 → 解析 → 检索 → 带出处回答 → 回查”闭环跑通并验证；这些能力在旧仓库有研究基础，待新闭环稳定后按路线接入。

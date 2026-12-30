@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local secrets / config
+.env
+.env.*
+!.env.example
+
+# Local data and generated artifacts (keep guidance)
+/data/*
+!/data/README.md
+/artifacts/*
+!/artifacts/README.md

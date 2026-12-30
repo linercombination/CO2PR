@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "co2pr-notebook"
+version = "0.1.0"
+description = "Local evidence-grounded literature Q&A over Zotero-organized CO2RR papers"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+co2pr-nb = "co2pr_nb.cli:main"
+
+[tool.setuptools]
+packages = ["co2pr_nb"]
+
+[tool.setuptools.package-data]
+co2pr_nb = ["web/*.html"]
