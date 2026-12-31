@@ -1,7 +1,7 @@
 # 架构文档索引
 
 日期：2026-12-31  
-本目录描述**最终目标架构**（终态设计），作为整个开发过程的指导与验收依据；最终验收条件与风险见 [../acceptance.md](../acceptance.md)，阶段实施、人工门与进度 checkbox 见 [../phased-acceptance.md](../phased-acceptance.md)。
+本目录描述**最终目标架构**（终态设计），作为整个开发过程的指导与验收依据；最终验收条件与风险见 [../acceptance.md](../acceptance.md)，阶段实施、人工门与进度 checkbox 见 [../phased-acceptance.md](../phased-acceptance.md)，HTTP v1 接口与每个接口的使用案例见 [../api-contract.md](../api-contract.md)。
 
 ## 1. 文档结构
 
@@ -14,6 +14,7 @@
 | 复用/二开总表 | 各模块自研/复用/二开与语料/外部候选 | [../implementation/module-reuse-matrix.md](../implementation/module-reuse-matrix.md) |
 | 验收与风险 | 最终验收条件、风险与交付检查 | [../acceptance.md](../acceptance.md) |
 | 阶段验收 | P0–P7 实施顺序、自动化验收、强制人工门与进度 checkbox | [../phased-acceptance.md](../phased-acceptance.md) |
+| 接口契约 | HTTP v1 路径、鉴权、错误、使用案例与迁移 | [../api-contract.md](../api-contract.md) |
 | 决策 | 选型与关键决定（D-001…D-014） | [../decisions.md](../decisions.md) |
 
 ## 2. 最终技术栈
@@ -91,4 +92,4 @@ D Open Notebook UI → FastAPI → E LangGraph Runtime/会话（checkpoint、预
 5. [09-view-artifacts.md](functional/09-view-artifacts.md) + `artifacts.png`；[05-numeric-analysis.md](functional/05-numeric-analysis.md) + `numeric.png`；
 6. [07-evaluation.md](functional/07-evaluation.md) + `evaluation.png`；[08-data-and-contracts.md](functional/08-data-and-contracts.md) + `data.png`；
 7. [04-shared-tools.md](functional/04-shared-tools.md) + `tools.png`；[06-provenance-receipts.md](functional/06-provenance-receipts.md) + `provenance.png`；
-8. 实现与验收：[final-module-implementation](../implementation/final-module-implementation.md)、[module-reuse-matrix](../implementation/module-reuse-matrix.md)、[acceptance](../acceptance.md)、[phased-acceptance](../phased-acceptance.md)、[decisions](../decisions.md)。
+8. 实现与验收：[api-contract](../api-contract.md)（HTTP v1 与使用案例）、[final-module-implementation](../implementation/final-module-implementation.md)、[module-reuse-matrix](../implementation/module-reuse-matrix.md)、[acceptance](../acceptance.md)、[phased-acceptance](../phased-acceptance.md)、[decisions](../decisions.md)。

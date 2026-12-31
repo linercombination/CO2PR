@@ -29,22 +29,24 @@ flowchart LR
 
 ## 3. 最终接口
 
+完整契约（请求/响应字段、鉴权、错误与每个接口的使用案例）见 [API 契约与使用案例](../../api-contract.md)；本表是摘要。数值运行读取 `/api/runs*`、作业 `/api/jobs*` 与上传接口以该文档为准。
+
 | 方法与路径 | 作用 | 输出/说明 |
 | --- | --- | --- |
-| `POST /api/ask` | 提问 | `{question, scope, mode}` → `{session_id,status,mode,answer,claims,citations,artifacts?,retrieval,note,langsmith_run_id}` |
+| `POST /api/ask` | 提问/数值任务 | `{question, scope, mode, numeric?}` → `{session_id,status,mode,answer,claims,citations,artifacts?,retrieval,note,langsmith_run_id}` |
 | `GET /api/session/<id>` | 会话回放 | 答案/claims/citations/artifacts |
 | `GET /api/trace/<id>` | 出处链 | claim→citation→evidence_span→parse→SHA→source |
 | `POST /api/verify` | 核验引用/工件 | `{target_type, target_ref, levels?}` → 重算 SHA、重读/重抽页、quote/bbox 校验；写 `verify` 回执 |
 | `GET /api/sources?q=&decision=` | 来源列表 | 文献/角色/解析状态/PDF URL |
 | `GET /api/source/<id>` | 单篇详情 | metadata、摘要、decision/reason、解析/原件/哈希 |
-| `POST /api/upload?filename=&title=` | 上传 PDF/SI/源表 | 只读原件→副本/SHA→artifact→解析/回执 |
+| `POST /api/uploads` | 上传 PDF/SI/源表/图 | multipart；只读原件→副本/SHA→artifact→解析/回执→job_id |
 | `GET /api/artifacts`、`GET /api/artifacts/<artifact_id>?revision=` | View Artifact 读取 | 列表/按 `(artifact_id, revision)` 返回 data/spec/provenance；带哈希校验 |
 | `POST /api/artifacts/<artifact_id>/recompute` | 权威重算 | `{expected_revision, params}` → 调后端工具重算 → 新 revision/artifact + 回执；前端不自行算权威值 |
 | `POST /api/review` | 人工复核 | claim/artifact 的 human_verified/disputed；写 human_reviews |
 | `GET /pdf/<sha>` | 只读 PDF | 仅 DB 中 artifact；支持 Range；`#page=N` 跳页 |
 | `GET /api/health` | 健康检查 | 组件状态（DB/FAISS/LangSmith/MinerU） |
 
-保留现有 CLI（init/import-zotero/add/status/list/ask/trace/verify/serve）或改为调用 FastAPI；不改变数据契约。
+保留现有 CLI（init/import-zotero/add/status/list/ask/trace/verify/serve）或改为调用 FastAPI；新增受控 `co2pr runs ingest`（见 [API 契约](../../api-contract.md)）；不改变数据契约。
 
 
 ## 4. 交互流程

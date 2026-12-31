@@ -87,14 +87,14 @@ P2、P3、P4、P5 各自在阶段开始时，由项目负责人冻结该阶段�
 
 **目标**：形成可重复安装、可迁移、可回滚、权限边界清晰的工程底座，为后续阶段提供唯一真源与测试/CI 基础。
 
-**范围与交付**：README 的可复现安装/依赖锁定/测试章节；应用与 MinerU 分离环境（MinerU 独立 Python 3.12）及依赖锁定；Node/pnpm 前端环境；SQLite v2 schema（22 表，含 FTS5 虚表，WAL、外键、`meta.schema_version=2`）；v1→v2 迁移、备份、回滚；`data/`、`artifacts/`、`evals/`、`.env` 忽略与敏感数据扫描；独立 checkpoint/sealed 目录与权限骨架；CI、基础测试与验收包骨架。
+**范围与交付**：README 的可复现安装/依赖锁定/测试章节；API 契约 v1（[api-contract.md](api-contract.md)）与 Pydantic/OpenAPI 契约测试骨架；应用与 MinerU 分离环境（MinerU 独立 Python 3.12）及依赖锁定；Node/pnpm 前端环境；SQLite v2 schema（22 表，含 FTS5 虚表，WAL、外键、`meta.schema_version=2`）；v1→v2 迁移、备份、回滚；`data/`、`artifacts/`、`evals/`、`.env` 忽略与敏感数据扫描；独立 checkpoint/sealed 目录与权限骨架；CI、基础测试与验收包骨架。
 
 **自动化验收（全部满足）**
 - **A0.1 安装与基线测试**：按 README 在干净环境完成安装；应用、MinerU 独立环境与前端依赖版本锁定；`python -m unittest discover -s tests -v` 通过（含现有 7 个测试与新增底座测试）；无隐藏手工步骤。
 - **A0.2 schema 与迁移**：初始化/迁移得到 22 张表（含 `chunks_fts` 虚表）；`PRAGMA integrity_check`、`PRAGMA foreign_key_check` 通过；从 v1 备份迁移可成功，legacy 引用逐条列入报告（不伪造、不丢弃）；迁移幂等；注入失败可回滚；备份→恢复→校验往返成功。
 - **A0.3 数据与秘密边界**：`git ls-files` 与敏感文件/密钥扫描均不包含 `data/`、`artifacts/`、`evals/dev`、`evals/sealed`、`evals/runs`、`.env`、PDF/数据库/密钥；sealed/checkpoint/项目库目录分离；应用配置不包含 sealed 路径；非评测账户读取 sealed 探针被拒绝。
 - **A0.4 CI 与可复现**：CI 在每次变更运行测试、敏感文件/密钥扫描与 schema 冒烟；记录 Python/Node/系统/依赖版本与许可证清单；新环境可按锁定版本复现。
-- **A0.5 文档与验收基线**：架构/图源/验收文档链接检查通过；阶段验收文档与 `docs/acceptance.md`、`AGENTS.md` 的维护规则一致。
+- **A0.5 文档与验收基线**：架构/图源/验收文档与 API 契约的链接/JSON 示例检查通过；阶段验收文档与 `docs/acceptance.md`、`AGENTS.md` 的维护规则一致。
 
 **人工验收（无强制门）**：P0 不设人工验收门；须有一名未参与该阶段实现的评审人完成代码/配置评审，覆盖 schema、迁移回滚、权限边界与 CI。评审记录入 P0 验收包。
 
@@ -167,12 +167,12 @@ P2、P3、P4、P5 各自在阶段开始时，由项目负责人冻结该阶段�
 
 **目标**：把文献/元数据能力接入唯一 Runtime 与统一工具契约，形成可审计的 FastAPI/CLI 链路；完成会话、预算、检查点、人工中断机制与错误语义。
 
-**范围与交付**：M03 LangGraph Runtime（`load_session → plan_query → route → literature/metadata → tools → synthesize/evidence → validate_citations → persist → finalize`）；M04 工具注册表、allowlist、Schema、预算/超时/幂等、回执与错误码；M01 后端 FastAPI（`/api/ask`、`/api/session`、`/api/sources`、`/api/source/{id}`、`/api/upload`、`/pdf/{sha}`）与保留 CLI；会话状态、检查点、人工中断机制；LangSmith 旁路。
+**范围与交付**：M03 LangGraph Runtime（`load_session → plan_query → route → literature/metadata → tools → synthesize/evidence → validate_citations → persist → finalize`）；M04 工具注册表、allowlist、Schema、预算/超时/幂等、回执与错误码；M01 后端 FastAPI（按 [API 契约](api-contract.md) 实现 `/api/ask`、`/api/session/{session_id}`、`/api/sources`、`/api/source/{source_id}`、`/api/uploads`、`/api/jobs/{job_id}`、`/pdf/{sha256}`）与保留 CLI；会话状态、检查点、人工中断机制；LangSmith 旁路。
 
 > 本阶段验收范围：文献与元数据路径；数值路径在 P4 接入并复验 Runtime 集成。`/api/trace`、`/api/verify`、`/api/artifacts`、`/api/review` 与人工复核界面在 P4/P5 完成；P3 必须提供可测试的人工中断/恢复机制，其人工走查在 P5 UAT 强制验收。
 
 **自动化验收（全部满足）**
-- **A3.1 API/CLI 与主链路**：`/api/ask` 走完整 Runtime 图并返回约定字段；相同输入经 CLI 与 FastAPI 得到的持久化事实一致（除 run_id/时间戳）；`/api/session` 可取回会话与状态；OpenAPI 文档可用；错误响应统一 envelope，不泄露堆栈。
+- **A3.1 API/CLI 与主链路**：按 [API 契约](api-contract.md) 实现接口；`/api/ask` 走完整 Runtime 图并返回约定字段；相同输入经 CLI 与 FastAPI 得到的持久化事实一致（除 run_id/时间戳）；`/api/session` 可取回会话与状态；OpenAPI 文档可用；错误响应统一 envelope，不泄露堆栈。
 - **A3.2 工具与 allowlist**：工具注册表、name@version、Schema 校验、预算/超时/幂等键与执行回执生效；allowlist 按节点固定；模型节点无法选择工具/证据或越权调用（如只读节点调用写工具、非人工主体调用人工复核工具，均返回 `not_allowed`）；错误码（`invalid_request`、`not_allowed`、`not_found`、`budget_exceeded`、`timeout`、`conflict`、`internal_error`）有测试，每次调用写 `tool_calls` 与回执，失败也留痕。
 - **A3.3 会话、预算与检查点**：State 字段与业务状态分离；预算硬限制（子查询/候选/证据/claims 上限）生效；超时/重试按规则执行，不无界重试；`thread_id=session_id`；检查点独立库；重启后会话可恢复；删除/损坏检查点不改变 `sessions/claims/citations/receipts` 事实。
 - **A3.4 人工中断与恢复**：测试夹具中的复核/确认节点经 interrupt 挂起、状态持久化、恢复后继续；无人工输入不得自动通过；超时/取消有可见状态与回执；人工动作与 actor 记录完整。
@@ -196,7 +196,7 @@ P2、P3、P4、P5 各自在阶段开始时，由项目负责人冻结该阶段�
 - **A4.3 预测与比较**：3 个基线与主用零样本模型在同一 as-of 网格、同一 delay/目标下产出；输出含模型/版本/参数/horizon/输入哈希/区间定义；历史不足返回 `insufficient_data`/abstain；`compare.conditions` 仅做同窗同变量比较，报告覆盖/缺失/事件/可比性，不排名、不归因因果；开发数值任务按 07 文档冻结 20–30 个 as-of 点/运行（按可用 run 分组），封存值不参与；按 07 报告主模型 vs 3 基线的配对 dev 结果（覆盖全部 run/as-of/horizon、n、分母、baseline lift、失败清单；不要求主模型必然胜出，但不得只报模型或只报最优 run）。
 - **A4.4 显式评分**：`forecast.score` 仅显式调用，读取目标窗、按目标时刻配对、报告分母/排除数；MAE/RMSE 必报；MAPE/sMAPE 按阈值处理，pinball/coverage 按条件报告；不回写预测；`score` 回执与 table artifact 可回查。
 - **A4.5 工件与交互**：7 类工件（chart/table/form/timeline/evidence/digitized_table/digitized_curve）契约与渲染入口可用；`artifact_id` 稳定、`revision` 单调、旧 revision 不可变、`data_hash` 可重算；data 只来自确定性工具；as-of/筛选等权威变更回调后端重算并生成新 revision；导出 PNG/SVG/CSV/JSON + provenance；LLM 只写 spec/标题/注释；data/provenance 中不含 sealed；数字化的 `digitized_*` 仅作为人工校准结果，不进入 `science_observation`。
-- **A4.6 Runtime 数值集成**：`/api/ask` 的 numeric route 可用；答案只引用工具/工件数值；无 LLM 算数；数值不足/工具失败/超时、无真值可读均有测试；LangSmith 仅 dev；数值路径回执与证据/出处链完整。
+- **A4.6 Runtime 数值集成**：按 API 契约实现 `/api/ask` 的 numeric route、`/api/runs*` 与 `/api/artifacts*`；答案只引用工具/工件数值；无 LLM 算数；数值不足/工具失败/超时、无真值可读均有测试；LangSmith 仅 dev；数值路径回执与证据/出处链完整。
 - **A4.7 测试与报告**：防泄漏、预测、比较、评分、工件、重算、导出与权限测试通过；数值/工件报告含分母、排除数、失败清单、全部尝试与版本；性能 P50/P95 与资源写入报告并与 P4 冻结预算对照。
 
 **人工验收（强制）**

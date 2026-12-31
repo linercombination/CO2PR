@@ -72,6 +72,7 @@ Open Notebook（UI）
   - [模块复用/二开总表](docs/implementation/module-reuse-matrix.md)（自研/复用/二开）
   - [验收与风险](docs/acceptance.md)
   - [阶段验收](docs/phased-acceptance.md)（P0–P7 阶段门与人工验收；含进度 checkbox）
+  - [API 契约与使用案例](docs/api-contract.md)（HTTP v1：鉴权、错误、每个接口的示例）
 - 其他：[决策记录](docs/decisions.md)、[语料与 metadata](docs/sources.md)、[后续扩展与非目标](docs/roadmap.md)、[协作规则](AGENTS.md)
 
 ## 数据与事实源
@@ -95,6 +96,7 @@ CO2PR-Notebook/
 │   └── runs/                # 本地运行报告/回执（Git 忽略）
 ├── tests/                   # 单元/契约/集成/端到端
 ├── docs/
+│   ├── api-contract.md      # HTTP v1 API 契约与每个接口的使用案例
 │   ├── architecture/        # 整体 + 功能架构 + diagrams
 │   ├── implementation/      # 最终实现表、复用/二开总表
 │   ├── decisions.md         # 决策
@@ -109,7 +111,7 @@ CO2PR-Notebook/
 
 ## 开发约定
 
-- 开发前先读 [AGENTS.md](AGENTS.md) 与对应功能文档；表/字段/接口/选型变更同步 `docs/architecture/*`、`docs/implementation/*`、`docs/decisions.md`，并视影响更新 [验收与风险](docs/acceptance.md) 与 [阶段验收](docs/phased-acceptance.md)。
+- 开发前先读 [AGENTS.md](AGENTS.md) 与对应功能文档；表/字段/接口/选型变更同步 `docs/architecture/*`、`docs/implementation/*`、`docs/decisions.md`，并更新 [API 契约](docs/api-contract.md)、[验收与风险](docs/acceptance.md) 与 [阶段验收](docs/phased-acceptance.md)。
 - 架构图以 Next AI Draw.io 维护：可编辑源为 [docs/architecture/diagrams/co2pr-architecture.drawio](docs/architecture/diagrams/co2pr-architecture.drawio)，PNG 从该源文件按页导出，正文保留可编辑 Mermaid。改图后更新源文件并重新导出对应 PNG。
 - 指导文档只描述最终方案、契约、开发约束与验收条件；阶段实施、人工验收与 checkbox 进度只在 [阶段验收](docs/phased-acceptance.md) 动态维护，其他文档不写进度状态；实现与文档不一致时先修文档再改代码。
 - 不修改 Zotero、原件与 sealed；不把整篇 PDF/原始表/真值发给模型或 LangSmith。

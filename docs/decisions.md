@@ -30,7 +30,7 @@ flowchart TB
     D008["D-008 寻踪与核验"]
   end
   subgraph S4["技术栈与文档"]
-    D010["D-010 整体 + 功能 01–10 + implementation + 图 + 阶段验收"]
+    D010["D-010 整体 + 功能 01–10 + implementation + 图 + 阶段验收 + API 契约"]
     D012["D-012 最终技术栈"]
     D013["D-013 Flint 渲染 View Artifact"]
   end
@@ -56,7 +56,7 @@ flowchart TB
 | D-007 | 答案 | evidence 默认；DeepSeek claims 受证据约束 |
 | D-008 | 寻踪 | claim → citation → evidence_span → SHA → source；trace/verify |
 | D-009 | 边界 | 非目标与“不做什么” |
-| D-010 | 文档 | 整体 + 功能 01–10 + implementation + 图 + 阶段验收；设计不按阶段裁剪 |
+| D-010 | 文档 | 整体 + 功能 01–10 + implementation + 图 + 阶段验收 + API 契约；设计不按阶段裁剪 |
 | D-011 | 混合存储 | 数据库存关系、文件系统存原件；sealed 独立 |
 | D-012 | 技术栈 | Open Notebook 二开 + FastAPI + LangGraph + MinerU + LangSmith/Ragas |
 | D-013 | 图表 | microsoft/flint-chart（MIT）渲染 View Artifact |
@@ -133,12 +133,12 @@ flowchart TB
 - **边界/代价**：非目标不是永久禁止，进入需要触发条件与数据/评测准备（见 [roadmap.md](roadmap.md)）；已定最终范围全部在最终架构内，不按阶段裁剪；阶段实施与验收见 [phased-acceptance.md](phased-acceptance.md)。
 - **关联**：[roadmap.md](roadmap.md)、[05 数值分析](architecture/functional/05-numeric-analysis.md)、[07 独立评测](architecture/functional/07-evaluation.md)、[acceptance.md](acceptance.md)。
 
-## D-010 文档结构：整体 + 功能 01–10 + implementation + 图 + 阶段验收
+## D-010 文档结构：整体 + 功能 01–10 + implementation + 图 + 阶段验收 + API 契约
 
-- **决策**：文档结构固定为 `docs/architecture/`（整体 `overall.md` + 功能 01–10 + `diagrams/` 架构图）、`docs/implementation/`（最终模块实现表 S01–S13/R01–R16、模块复用/二开总表）、`docs/acceptance.md`（最终验收与风险）、`docs/phased-acceptance.md`（P0–P7 阶段实施、人工门与动态进度 checkbox）、`decisions.md`、`sources.md`、`roadmap.md`；根目录 `README.md`/`AGENTS.md` 为入口与协作规则。每篇功能文档保留可编辑 Mermaid；PNG 统一从 `docs/architecture/diagrams/co2pr-architecture.drawio` 导出。设计文档不按阶段拆分或裁剪，阶段验收计划单列于 `docs/phased-acceptance.md`。
-- **理由**：整体/功能/实现/决策/验收分层，读者可从任一入口定位；Mermaid 可编辑、PNG 可用于论文/组会；最终验收集中在 `acceptance.md`，阶段门与人工验收集中在 `phased-acceptance.md`，进度只在后者维护，避免口径分散。
-- **边界/代价**：改架构/数据表/接口/选型需同步 `docs/architecture/*`、`docs/implementation/*`、`docs/acceptance.md`、`docs/decisions.md`，并视影响更新 `docs/phased-acceptance.md`；更新 `co2pr-architecture.drawio` 后重新导出对应 PNG；文档量增加，但比多套阶段设计文档更可维护。
-- **关联**：[architecture/README.md](architecture/README.md)、[overall.md](architecture/overall.md)、[final-module-implementation.md](implementation/final-module-implementation.md)、[acceptance.md](acceptance.md)、[phased-acceptance.md](phased-acceptance.md)。
+- **决策**：文档结构固定为 `docs/architecture/`（整体 `overall.md` + 功能 01–10 + `diagrams/` 架构图）、`docs/implementation/`（最终模块实现表 S01–S13/R01–R16、模块复用/二开总表）、`docs/acceptance.md`（最终验收与风险）、`docs/phased-acceptance.md`（P0–P7 阶段实施、人工门与动态进度 checkbox）、`docs/api-contract.md`（HTTP v1 接口、鉴权、错误与使用案例）、`decisions.md`、`sources.md`、`roadmap.md`；根目录 `README.md`/`AGENTS.md` 为入口与协作规则。每篇功能文档保留可编辑 Mermaid；PNG 统一从 `docs/architecture/diagrams/co2pr-architecture.drawio` 导出。设计文档不按阶段拆分或裁剪，阶段验收计划单列于 `docs/phased-acceptance.md`。
+- **理由**：整体/功能/实现/决策/验收分层，读者可从任一入口定位；Mermaid 可编辑、PNG 可用于论文/组会；最终验收集中在 `acceptance.md`，阶段门与人工验收集中在 `phased-acceptance.md`，接口契约与使用案例集中在 `api-contract.md`，进度只在 `phased-acceptance.md` 维护，避免口径分散。
+- **边界/代价**：改架构/数据表/接口/选型需同步 `docs/architecture/*`、`docs/implementation/*`、`docs/acceptance.md`、`docs/decisions.md`，并视影响更新 `docs/phased-acceptance.md`、`docs/api-contract.md`；更新 `co2pr-architecture.drawio` 后重新导出对应 PNG；文档量增加，但比多套阶段设计文档更可维护。
+- **关联**：[architecture/README.md](architecture/README.md)、[overall.md](architecture/overall.md)、[final-module-implementation.md](implementation/final-module-implementation.md)、[acceptance.md](acceptance.md)、[phased-acceptance.md](phased-acceptance.md)、[api-contract.md](api-contract.md)。
 
 ## D-011 混合存储：数据库 + 文件系统
 
