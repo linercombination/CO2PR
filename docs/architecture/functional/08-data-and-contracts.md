@@ -4,6 +4,8 @@
 定位：**最终目标方案**。目标为 SQLite 项目库 v2（22 张表，含 FTS5 虚表）+ FAISS 向量 + 文件系统原件 + 独立 LangGraph checkpoint + 独立 sealed 真值。  
 关联：[整体架构](../overall.md)、[02 文献解析、存储与证据](02-literature-evidence.md)、[05 数值分析](05-numeric-analysis.md)、[06 寻踪、回执与核验](06-provenance-receipts.md)、[07 独立评测](07-evaluation.md)、[09 View Artifact](09-view-artifacts.md)、[10 RAG 最终方案](10-rag-pipeline.md)、[最终模块实现表](../../implementation/final-module-implementation.md)。
 
+> 实施排序（2026-12-31）：本文件描述最终目标；实施上先完成 NotebookLM 文献证据问答（P0–P6），再进入数值扩展（P7–P8）。首期只建 18 张文献/共享表（`meta` 至 `human_reviews`，含 `chunks_fts`），不建 `science_*` 或 `output_artifacts`。当前 22 表 v2 与单信号数值模型是待修订的旧终态口径；P7 按 run+series 冻结 `science_series`、run 级资格/QC 与预测口径，并同步修订数值表、主键、终态表数及 [验收条件 6](../../acceptance.md)。
+
 ## 1. 总体存储与边界
 
 存储采用 **SQLite 项目库 + FTS5/FAISS + 文件系统原件 + 独立 checkpoint + 独立 sealed** 的混合结构，不把全部内容塞进数据库，也不把关系散成多套文件：

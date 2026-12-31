@@ -46,7 +46,9 @@ flowchart LR
 | `GET /pdf/<sha>` | 只读 PDF | 仅 DB 中 artifact；支持 Range；`#page=N` 跳页 |
 | `GET /api/health` | 健康检查 | 组件状态（DB/FAISS/LangSmith/MinerU） |
 
-保留现有 CLI（init/import-zotero/add/status/list/ask/trace/verify/serve）或改为调用 FastAPI；新增受控 `co2pr runs ingest`（见 [API 契约](../../api-contract.md)）；不改变数据契约。
+> 实施范围以 [API 契约](../../api-contract.md) 的“实施阶段”列为准：首期（P0–P6）实现健康检查、来源、文献问答、会话、文献 trace/verify、PDF、上传/作业与文献人工复核；`/api/runs*`、numeric `/api/ask`、`/api/artifacts*`、`/recompute`、`co2pr runs ingest` 与 ArtifactRenderer 后置到 P7。
+
+保留现有 CLI（init/import-zotero/add/status/list/ask/trace/verify/serve）或改为调用 FastAPI；新增受控 `co2pr runs ingest`（P7；见 [API 契约](../../api-contract.md)）；不改变数据契约。
 
 
 ## 4. 交互流程

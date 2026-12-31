@@ -4,6 +4,8 @@
 定位：**最终目标方案**——面向 CO₂RR 稳定性运行时序的确定性运行库、基线/零样本预测、条件比较与显式事后评分；数值不由 LLM 计算，预测不读未来与真值。  
 关联：[04 共用工具](04-shared-tools.md)、[03 Runtime 与会话](03-runtime-session.md)、[06 寻踪、回执与核验](06-provenance-receipts.md)、[07 独立评测](07-evaluation.md)、[08 数据与契约](08-data-and-contracts.md)、[09 View Artifact](09-view-artifacts.md)；整体位置见 [../overall.md](../overall.md)。
 
+> 实施排序（2026-12-31）：本文件是**最终目标方案**；实施上先完成 NotebookLM 文献证据问答（P0–P6），本模块后置到 P7–P8。当前 `science_run` 单值列与 `science_observation` 主键仍为旧单信号设计；P7 将按“运行 + 多条独立信号序列”冻结 `science_series`、run 级资格/QC 与预测口径，并同步修订本文件及 04/06/08/09。首期不建数值表。
+
 ## 1. 目标与边界
 
 **目标**：在材料、器件、工况与数据来源可追溯的前提下，用**早期运行信号**预测未来性能保持/衰减趋势，比较不同运行与条件；为毕业论文提供可复现的基线、对照、评分与可回查工件。

@@ -1,7 +1,7 @@
 # 架构文档索引
 
 日期：2026-12-31  
-本目录描述**最终目标架构**（终态设计），作为整个开发过程的指导与验收依据；最终验收条件与风险见 [../acceptance.md](../acceptance.md)，阶段实施、人工门与进度 checkbox 见 [../phased-acceptance.md](../phased-acceptance.md)，HTTP v1 接口与每个接口的使用案例见 [../api-contract.md](../api-contract.md)。
+本目录描述**最终目标架构**（终态设计），作为整个开发过程的指导与验收依据；**架构本身不含实施优先级**。交付优先级为：首期先完成 NotebookLM 类文献证据问答（P0–P6），时序预测与数值扩展后置（P7–P8）；终态架构、后置模块与最终验收条件不因排序裁剪。最终验收条件与风险见 [../acceptance.md](../acceptance.md)，阶段实施、人工门与进度 checkbox 见 [../phased-acceptance.md](../phased-acceptance.md)，HTTP v1 接口与每个接口的使用案例见 [../api-contract.md](../api-contract.md)。
 
 ## 1. 文档结构
 
@@ -13,7 +13,7 @@
 | 最终实现表 | 系统 S01–S13 + RAG R01–R16 的最终组件/参数/接口 | [../implementation/final-module-implementation.md](../implementation/final-module-implementation.md) |
 | 复用/二开总表 | 各模块自研/复用/二开与语料/外部候选 | [../implementation/module-reuse-matrix.md](../implementation/module-reuse-matrix.md) |
 | 验收与风险 | 最终验收条件、风险与交付检查 | [../acceptance.md](../acceptance.md) |
-| 阶段验收 | P0–P7 实施顺序、自动化验收、强制人工门与进度 checkbox | [../phased-acceptance.md](../phased-acceptance.md) |
+| 阶段验收 | P0–P8：首期 NotebookLM（P0–P6）与后置时序（P7–P8）的实施顺序、自动化验收、强制人工门与进度 checkbox | [../phased-acceptance.md](../phased-acceptance.md) |
 | 接口契约 | HTTP v1 路径、鉴权、错误、使用案例与迁移 | [../api-contract.md](../api-contract.md) |
 | 决策 | 选型与关键决定（D-001…D-014） | [../decisions.md](../decisions.md) |
 
@@ -32,7 +32,7 @@
 | 05 | [数值分析：趋势预测与条件比较](functional/05-numeric-analysis.md) | F、G、C（运行） | run/observation 库、基线、Chronos/TimesFM/Moirai、adapter、as-of/delay、评分、View Artifact |
 | 06 | [寻踪、回执与核验](functional/06-provenance-receipts.md) | J | 证据链、ID/版本、回执、verify、LangSmith run id、人工复核、失败语义 |
 | 07 | [独立评测与封存真值](functional/07-evaluation.md) | K、L | LangSmith dev experiments、Ragas、自定义 evaluator、本地 sealed truth、协议/指标/防泄漏 |
-| 08 | [数据与契约](functional/08-data-and-contracts.md) | C（全量） | 目标 v2 schema（文献/解析/证据/运行/会话/工件/回执）、FAISS/文件系统/checkpoint/sealed 边界 |
+| 08 | [数据与契约](functional/08-data-and-contracts.md) | C（全量） | 目标 schema（文献/解析/证据/运行/会话/工件/回执、首期 18 表与 P7 数值扩展）、FAISS/文件系统/checkpoint/sealed 边界 |
 | 09 | [View Artifact](functional/09-view-artifacts.md) | J、前端 | 输出工件 JSON、Flint 图表、表格/表单/时间线/证据卡、交互重算、导出/数字化 |
 | 10 | [RAG / 检索问答（最终方案）](functional/10-rag-pipeline.md) | H、I、C | 16 个子模块：结构 chunk、过滤、query planning、BM25+dense、RRF、rerank、MMR、上下文、生成、引用、失败、多跳、表格/SI/numeric、评测 |
 

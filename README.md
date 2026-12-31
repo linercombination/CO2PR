@@ -4,12 +4,20 @@
 
 本仓库是项目唯一的开发、文档与验收仓库。文档描述**最终目标方案与实现契约**，作为整个开发过程的指导与验收依据。原始 PDF、导入台账与 Zotero 仅只读引用。
 
+## 实施优先级（非进度）
+
+- **首期（P0–P6）**：先完成 NotebookLM 类文献证据问答——文献/解析/证据、混合 RAG、Runtime/API、工作台、寻踪/verify、人工复核与文献评测。
+- **后置（P7–P8）**：再完成时序预测与数值扩展——run/series、预测/比较/评分、View Artifact、数值评测与全系统最终验收。
+- 最终架构与验收要求不裁剪；阶段范围、人工门与进度只在 [阶段验收](docs/phased-acceptance.md) 维护。
+
 ## 项目范围
 
 1. **文献证据问答**：146 篇已核验正文（可扩展 SI/源表）→ MinerU 结构解析 → 混合 RAG → 带页码/原文引用的回答 → trace/verify。
 2. **数值/时序**：运行/观测库 → 基线/零样本预测与条件比较 → View Artifact 交互图/表 → 显式评分与 sealed 评测。
 3. **智能体编排**：Open Notebook 二开 UI → FastAPI → LangGraph Runtime → 确定性工具 → SQLite/FAISS/原件。
 4. **观测与评测**：LangSmith（trace + 开发集 experiments）+ Ragas + 自定义 evaluator；最终测试本地 `evals/sealed`。
+
+首期先交付第 1 项及第 3、4 项中的文献部分；第 2 项与第 4 项中的数值评测后置。
 
 明确不做的内容与可选扩展见 [docs/roadmap.md](docs/roadmap.md) 与 [D-009](docs/decisions.md)。
 
@@ -29,6 +37,8 @@
 | 模型 | DeepSeek：仅 query planning / evidence-grounded synthesis；不选证据、不算数值、不读真值 |
 
 ## 系统工作方式
+
+完整目标流程如下；首期只交付其中的文献链，数值预测/比较/评分与 View Artifact 后置。
 
 ```text
 Open Notebook（UI）
@@ -71,7 +81,7 @@ Open Notebook（UI）
   - [最终模块实现表](docs/implementation/final-module-implementation.md)（S01–S13 / R01–R16）
   - [模块复用/二开总表](docs/implementation/module-reuse-matrix.md)（自研/复用/二开）
   - [验收与风险](docs/acceptance.md)
-  - [阶段验收](docs/phased-acceptance.md)（P0–P7 阶段门与人工验收；含进度 checkbox）
+  - [阶段验收](docs/phased-acceptance.md)（P0–P8：首期 NotebookLM P0–P6，时序 P7–P8 后置；含人工门与进度 checkbox）
   - [API 契约与使用案例](docs/api-contract.md)（HTTP v1：鉴权、错误、每个接口的示例）
 - 其他：[决策记录](docs/decisions.md)、[语料与 metadata](docs/sources.md)、[后续扩展与非目标](docs/roadmap.md)、[协作规则](AGENTS.md)
 
@@ -89,7 +99,7 @@ Open Notebook（UI）
 CO2PR-Notebook/
 ├── co2pr_nb/                # 核心 Python 包：CLI、检索、证据链、Runtime 适配、解析/数值工具
 ├── co2pr_notebook_api/      # FastAPI 后端（LangGraph/LangSmith/MinerU adapter 等）
-├── frontend/                # Open Notebook fork（Next.js/React）+ ArtifactRenderer
+├── frontend/                # Open Notebook fork（Next.js/React）；ArtifactRenderer 后置 P7
 ├── evals/
 │   ├── runner/              # 本地 sealed runner / evaluator 代码（入库）
 │   ├── dev/ · sealed/       # 开发集 / 封存真值（Git 忽略）

@@ -33,7 +33,7 @@ flowchart TB
 
 | 路径 | 内容 | 说明 |
 | --- | --- | --- |
-| `notebook.sqlite` | 项目库（SQLite WAL）：22 张表（含 FTS5 虚表） | 文献、解析、证据、会话、回执、运行观测、输出工件；迁移到目标 22 表 |
+| `notebook.sqlite` | 项目库（SQLite WAL）：首期 18 张文献/共享表（含 FTS5 虚表）；P7 后加入数值表 | 文献、解析、证据、会话、回执；运行观测、输出工件后置 P7；终态表数按 P7 数据契约更新 |
 | `notebook.sqlite-wal` / `-shm` | WAL 临时文件 | 正常关闭后可能消失；备份时保持一致性 |
 | `sources/<sha>.pdf` | 上传/外部引入的 PDF 副本 | 按 SHA-256 命名；Zotero 导入不复制 |
 | `faiss/` | bge-m3（1024 维）向量索引 | 可重建，不作为事实源 |
@@ -41,7 +41,9 @@ flowchart TB
 | `backups/<UTC>/` | 迁移/维护前备份 | 不入 Git；与 `evals/sealed/` 分别备份 |
 | Zotero 原件 | 只读引用，不在 `data/` | 只读路径 + SHA-256 复核 |
 
-数据表 22 张（[08 数据与契约](../docs/architecture/functional/08-data-and-contracts.md)）：`meta`、`sources`、`artifacts`、`artifact_source`、`parse_versions`、`parse_units`、`pages`、`chunks`、`chunks_fts`、`chunk_embeddings`、`evidence_span`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`、`tool_calls`、`human_reviews`、`science_run`、`science_source`、`science_observation`、`output_artifacts`。
+目标数据表（[08 数据与契约](../docs/architecture/functional/08-data-and-contracts.md)）：`meta`、`sources`、`artifacts`、`artifact_source`、`parse_versions`、`parse_units`、`pages`、`chunks`、`chunks_fts`、`chunk_embeddings`、`evidence_span`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`、`tool_calls`、`human_reviews`、`science_run`、`science_source`、`science_observation`、`output_artifacts`。
+
+首期（P0–P6）只建前 18 张文献/共享表（`meta` 至 `human_reviews`，含 `chunks_fts`）。`science_run`、`science_source`、`science_observation`、`output_artifacts` 以及按 run+series 冻结新增的 `science_series` 等数值表在 P7 迁移；终态表数与 08/验收条件 6 在 P7 同步更新。
 
 ## 3. 读写、备份与不删除规则
 

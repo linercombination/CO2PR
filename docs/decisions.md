@@ -6,7 +6,7 @@
 
 ## 1. 决策总览
 
-本文件固定项目的范围、数据边界、解析/存储/检索/答案/核验方案与技术栈。每条决策按“决策—理由—边界/代价—关联文档”记录；描述的是**最终目标方案与实现契约**，作为开发与验收依据；验收条件与风险见 [acceptance.md](acceptance.md)，阶段实施与进度 checkbox 见 [phased-acceptance.md](phased-acceptance.md)。
+本文件固定项目的范围、数据边界、解析/存储/检索/答案/核验方案与技术栈。每条决策按“决策—理由—边界/代价—关联文档”记录；描述的是**最终目标方案与实现契约**，作为开发与验收依据；验收条件与风险见 [acceptance.md](acceptance.md)，阶段实施与进度 checkbox 见 [phased-acceptance.md](phased-acceptance.md)。实施优先级（非进度）：首期先交付 NotebookLM 类文献证据问答（P0–P6），时序预测与 View Artifact 后置（P7–P8）；后置不删除最终范围与验收条件。
 
 ![决策落点：整体架构](architecture/diagrams/overall.png)
 
@@ -51,7 +51,7 @@ flowchart TB
 | D-002 | 语料 | 146 篇 Zotero 已核验正文；metadata 不补造 |
 | D-003 | 原件 | 只引用 Zotero 路径，上传才复制；不存 BLOB |
 | D-004 | 解析 | MinerU 主解析 + Poppler 回退；parse_units 版本化 |
-| D-005 | 存储 | SQLite + FTS5 + FAISS + 文件系统；目标 22 表 |
+| D-005 | 存储 | SQLite + FTS5 + FAISS + 文件系统；首期 18 表，P7 数值扩展修订终态表数 |
 | D-006 | 检索 | 混合 RAG：BM25 + bge-m3/FAISS + RRF + reranker + MMR + evidence_span |
 | D-007 | 答案 | evidence 默认；DeepSeek claims 受证据约束 |
 | D-008 | 寻踪 | claim → citation → evidence_span → SHA → source；trace/verify |
@@ -92,9 +92,9 @@ flowchart TB
 
 ## D-005 存储：SQLite + FTS5 + FAISS + 文件系统
 
-- **决策**：结构化事实写 `data/notebook.sqlite`；FTS5 作稀疏索引；FAISS 存 bge-m3（1024 维）向量且可重建；原件留文件系统；LangGraph checkpoint 用独立 `data/langgraph-checkpoints.sqlite`；sealed truth 独立于 `evals/sealed`，不进运行时库。目标表 22 张：`meta`、`sources`、`artifacts`、`artifact_source`、`parse_versions`、`parse_units`、`pages`、`chunks`、`chunks_fts`、`chunk_embeddings`、`evidence_span`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`、`tool_calls`、`human_reviews`、`science_run`、`science_source`、`science_observation`、`output_artifacts`。
+- **决策**：结构化事实写 `data/notebook.sqlite`；FTS5 作稀疏索引；FAISS 存 bge-m3（1024 维）向量且可重建；原件留文件系统；LangGraph checkpoint 用独立 `data/langgraph-checkpoints.sqlite`；sealed truth 独立于 `evals/sealed`，不进运行时库。当前目标表 22 张（待 P7 按 run+series 修订）：`meta`、`sources`、`artifacts`、`artifact_source`、`parse_versions`、`parse_units`、`pages`、`chunks`、`chunks_fts`、`chunk_embeddings`、`evidence_span`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`、`tool_calls`、`human_reviews`、`science_run`、`science_source`、`science_observation`、`output_artifacts`。首期只建前 18 张文献/共享表；P7 按 run+series 冻结新增 `science_series` 等数值表并修订终态表数（见 [阶段验收](phased-acceptance.md) P7）。
 - **理由**：SQLite 提供事务/外键/联表/版本与去重；FTS5 对精确术语、数字、缩写强；FAISS 补语义/跨语言召回且可重建；大文件不进库，Range 读取、备份与替换更简单。
-- **边界/代价**：SQLite 单机规模；FAISS 与 SQLite 映射必须一致；22 张表按版本化迁移管理；原件与数据库靠 SHA 绑定，换机/缺文件需显式处理；规模化时按 roadmap 迁移 PostgreSQL/对象存储/HNSW。
+- **边界/代价**：SQLite 单机规模；FAISS 与 SQLite 映射必须一致；首期 18 表、P7 数值扩展后的终态表按版本化迁移管理（表数以 P7 冻结契约为准）；原件与数据库靠 SHA 绑定，换机/缺文件需显式处理；规模化时按 roadmap 迁移 PostgreSQL/对象存储/HNSW。
 - **关联**：[08 数据与契约](architecture/functional/08-data-and-contracts.md)、[data/README.md](../data/README.md)、[acceptance.md](acceptance.md)、[D-011 混合存储](#d-011-混合存储数据库--文件系统)。
 
 ## D-006 检索：最终混合 RAG
@@ -135,7 +135,7 @@ flowchart TB
 
 ## D-010 文档结构：整体 + 功能 01–10 + implementation + 图 + 阶段验收 + API 契约
 
-- **决策**：文档结构固定为 `docs/architecture/`（整体 `overall.md` + 功能 01–10 + `diagrams/` 架构图）、`docs/implementation/`（最终模块实现表 S01–S13/R01–R16、模块复用/二开总表）、`docs/acceptance.md`（最终验收与风险）、`docs/phased-acceptance.md`（P0–P7 阶段实施、人工门与动态进度 checkbox）、`docs/api-contract.md`（HTTP v1 接口、鉴权、错误与使用案例）、`decisions.md`、`sources.md`、`roadmap.md`；根目录 `README.md`/`AGENTS.md` 为入口与协作规则。每篇功能文档保留可编辑 Mermaid；PNG 统一从 `docs/architecture/diagrams/co2pr-architecture.drawio` 导出。设计文档不按阶段拆分或裁剪，阶段验收计划单列于 `docs/phased-acceptance.md`。
+- **决策**：文档结构固定为 `docs/architecture/`（整体 `overall.md` + 功能 01–10 + `diagrams/` 架构图）、`docs/implementation/`（最终模块实现表 S01–S13/R01–R16、模块复用/二开总表）、`docs/acceptance.md`（最终验收与风险）、`docs/phased-acceptance.md`（P0–P8 阶段实施、人工门与动态进度 checkbox；首期 NotebookLM P0–P6、后置时序 P7–P8）、`docs/api-contract.md`（HTTP v1 接口、鉴权、错误与使用案例）、`decisions.md`、`sources.md`、`roadmap.md`；根目录 `README.md`/`AGENTS.md` 为入口与协作规则。每篇功能文档保留可编辑 Mermaid；PNG 统一从 `docs/architecture/diagrams/co2pr-architecture.drawio` 导出。设计文档不按阶段拆分或裁剪，阶段验收计划单列于 `docs/phased-acceptance.md`。
 - **理由**：整体/功能/实现/决策/验收分层，读者可从任一入口定位；Mermaid 可编辑、PNG 可用于论文/组会；最终验收集中在 `acceptance.md`，阶段门与人工验收集中在 `phased-acceptance.md`，接口契约与使用案例集中在 `api-contract.md`，进度只在 `phased-acceptance.md` 维护，避免口径分散。
 - **边界/代价**：改架构/数据表/接口/选型需同步 `docs/architecture/*`、`docs/implementation/*`、`docs/acceptance.md`、`docs/decisions.md`，并视影响更新 `docs/phased-acceptance.md`、`docs/api-contract.md`；更新 `co2pr-architecture.drawio` 后重新导出对应 PNG；文档量增加，但比多套阶段设计文档更可维护。
 - **关联**：[architecture/README.md](architecture/README.md)、[overall.md](architecture/overall.md)、[final-module-implementation.md](implementation/final-module-implementation.md)、[acceptance.md](acceptance.md)、[phased-acceptance.md](phased-acceptance.md)、[api-contract.md](api-contract.md)。

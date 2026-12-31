@@ -1,10 +1,13 @@
 # API 契约与使用案例（v1）
 
 日期：2026-12-31  
-定位：CO2PR-Notebook 的 HTTP API v1 目标契约与受控 CLI 导入接口，规定路径、字段、错误、鉴权与每个接口的使用案例。实现按 [阶段验收](phased-acceptance.md) 的 P0/P3/P4/P5 落地；当前 [server.py](../co2pr_nb/server.py) 是 MVP，尚未实现本契约的全部接口。  
+定位：CO2PR-Notebook 的 HTTP API v1 目标契约与受控 CLI 导入接口，规定路径、字段、错误、鉴权与每个接口的使用案例。首期（P0–P6，NotebookLM）先实现文献证据问答所需接口；时序/数值与 View Artifact 接口后置到 P7–P8（见 [阶段验收](phased-acceptance.md)）。当前 [server.py](../co2pr_nb/server.py) 是 MVP，尚未实现本契约的全部接口。
+
 关联：[01 交互与工作台](architecture/functional/01-interaction-workspace.md)、[04 共用工具](architecture/functional/04-shared-tools.md)、[05 数值分析](architecture/functional/05-numeric-analysis.md)、[06 寻踪与核验](architecture/functional/06-provenance-receipts.md)、[08 数据与契约](architecture/functional/08-data-and-contracts.md)、[09 View Artifact](architecture/functional/09-view-artifacts.md)。
 
-> 本契约按已暂定的“实验/运行 + 多条独立信号序列”模型编写：`run_id` 标识一次实验/运行，`series_id` 标识其中的一条信号序列（如 FE、槽压、电流密度）；每条序列有自己的时间轴、单位、缺失与来源。`science_series` 与相关数据表修订在 P4 数据契约冻结时同步到 05/08，本文件先固定接口形状。
+> 本契约按已暂定的“实验/运行 + 多条独立信号序列”模型编写：`run_id` 标识一次实验/运行，`series_id` 标识其中的一条信号序列（如 FE、槽压、电流密度）；每条序列有自己的时间轴、单位、缺失与来源。`science_series` 与相关数据表修订在 P7 数值数据契约冻结时同步到 05/08；接口形状现在冻结，数值数据 schema 后置。
+>
+> **首期/后置范围**：首期实现健康检查、来源、文献 `/api/ask`、会话、文献 trace/verify、PDF、上传/作业与文献人工复核；时序预测、数值比较/评分、运行/观测读取、View Artifact、重算与 `co2pr runs ingest` 在 P7 实现。接口总览的“实施阶段”列是唯一范围标注；后置接口仍保留完整契约与使用案例，不删除。
 
 ## 1. 通用约定
 
@@ -68,28 +71,28 @@
 
 ## 2. 接口总览
 
-| 接口 | 用途 | 鉴权 | 使用案例 |
-| --- | --- | --- | --- |
-| `GET /api/health` | 服务与组件健康 | 本地 GET | 第 3 节 |
-| `GET /api/sources` | 来源列表/检索 | 本地 GET | 第 3 节 |
-| `GET /api/source/{source_id}` | 单篇来源详情 | 本地 GET | 第 3 节 |
-| `GET /api/runs` | 数值运行列表 | 本地 GET | 第 4 节 |
-| `GET /api/runs/{run_id}` | 运行与信号序列详情 | 本地 GET | 第 4 节 |
-| `GET /api/runs/{run_id}/series/{series_id}/observations` | 观测读取 | 本地 GET | 第 4 节 |
-| `POST /api/ask` | 文献问答 / 数值任务 / 显式评分 | Bearer | 第 5 节（文献、预测、比较、评分四个案例） |
-| `GET /api/session/{session_id}` | 会话回放 | 本地 GET | 第 5 节 |
-| `GET /api/trace/{session_id}` | 出处链 | 本地 GET | 第 5 节 |
-| `POST /api/verify` | 引用/工件核验 | Bearer | 第 5 节 |
-| `GET /pdf/{sha256}` | 只读 PDF（Range） | 本地 GET | 第 5 节 |
-| `POST /api/uploads` | 上传 PDF/SI/源表/图并登记 | Bearer | 第 6 节 |
-| `GET /api/jobs/{job_id}` | 解析/登记作业状态 | 本地 GET | 第 6 节 |
-| `GET /api/artifacts` | 工件列表 | 本地 GET | 第 6 节 |
-| `GET /api/artifacts/{artifact_id}` | 工件详情/指定 revision | 本地 GET | 第 6 节 |
-| `POST /api/artifacts/{artifact_id}/recompute` | 权威重算生成新 revision | Bearer | 第 6 节 |
-| `POST /api/review` | 人工复核/确认 | Bearer（人工） | 第 7 节 |
-| CLI `co2pr runs ingest` | 数值 run/series 受控入库 | 本机 CLI | 第 8 节 |
+| 接口 | 用途 | 鉴权 | 实施阶段 | 使用案例 |
+| --- | --- | --- | --- | --- |
+| `GET /api/health` | 服务与组件健康 | 本地 GET | 首期 P3 | 第 3 节 |
+| `GET /api/sources` | 来源列表/检索 | 本地 GET | 首期 P3 | 第 3 节 |
+| `GET /api/source/{source_id}` | 单篇来源详情 | 本地 GET | 首期 P3 | 第 3 节 |
+| `GET /api/runs` | 数值运行列表 | 本地 GET | 后置 P7 | 第 4 节 |
+| `GET /api/runs/{run_id}` | 运行与信号序列详情 | 本地 GET | 后置 P7 | 第 4 节 |
+| `GET /api/runs/{run_id}/series/{series_id}/observations` | 观测读取 | 本地 GET | 后置 P7 | 第 4 节 |
+| `POST /api/ask` | 文献问答 / 数值任务 / 显式评分 | Bearer | 首期 P3（文献）；后置 P7（numeric） | 第 5 节（文献、预测、比较、评分四个案例） |
+| `GET /api/session/{session_id}` | 会话回放 | 本地 GET | 首期 P3 | 第 5 节 |
+| `GET /api/trace/{session_id}` | 出处链 | 本地 GET | 首期 P4 | 第 5 节 |
+| `POST /api/verify` | 引用/工件核验 | Bearer | 首期 P4（文献）；后置 P7（数值/工件） | 第 5 节 |
+| `GET /pdf/{sha256}` | 只读 PDF（Range） | 本地 GET | 首期 P3 | 第 5 节 |
+| `POST /api/uploads` | 上传 PDF/SI/源表/图并登记 | Bearer | 首期 P3 | 第 6 节 |
+| `GET /api/jobs/{job_id}` | 解析/登记作业状态 | 本地 GET | 首期 P3 | 第 6 节 |
+| `GET /api/artifacts` | 工件列表 | 本地 GET | 后置 P7 | 第 6 节 |
+| `GET /api/artifacts/{artifact_id}` | 工件详情/指定 revision | 本地 GET | 后置 P7 | 第 6 节 |
+| `POST /api/artifacts/{artifact_id}/recompute` | 权威重算生成新 revision | Bearer | 后置 P7 | 第 6 节 |
+| `POST /api/review` | 人工复核/确认 | Bearer（人工） | 首期 P4（文献对象）；后置 P7（数值/工件） | 第 7 节 |
+| CLI `co2pr runs ingest` | 数值 run/series 受控入库 | 本机 CLI | 后置 P7 | 第 8 节 |
 
-> `/api/runs*`、`/api/jobs*` 与上传接口是本契约新增的接口；当前 `server.py` 尚未实现。运行级资格/QC 字段尚未在数据契约中冻结，因此本契约暂不在 `runs` 响应中暴露 `eligibility` 字段；该字段确定后作为可选字段向后兼容加入。
+> `/api/runs*`、`/api/artifacts*`、`/api/review` 与 `/api/jobs*` 是本契约新增的接口；当前 `server.py` 尚未实现。`/api/jobs*` 与上传接口在首期 P3 落地，`/api/runs*`、`/api/artifacts*`、数值 `/api/ask` 与数值人工复核在 P7 落地。运行级资格/QC 在 P7 数据契约中定义；本契约暂不在 `runs` 响应中暴露 `eligibility` 字段，确定后作为可选字段向后兼容加入。
 
 ## 3. 系统与来源
 
@@ -237,7 +240,7 @@ curl -sS "$BASE/api/runs?product=CO&device=MEA&limit=20"
 }
 ```
 
-示例中的 `run_piperion_*` 为演示 ID。实际运行资格/QC 字段待 P4 数据契约冻结后以可选字段加入。
+示例中的 `run_piperion_*` 为演示 ID。实际运行资格/QC 字段待 P7 数值数据契约冻结后以可选字段加入。
 
 ### GET /api/runs/{run_id}
 
@@ -987,7 +990,7 @@ curl -sS -X POST "$BASE/api/review" \
 
 **用途**：把已上传的作者表 artifact 登记为 run + 一条或多条信号序列及观测；调用 `run.ingest`，保留原值、单位、缺失、事件/删失与回执。**鉴权/边界**：本机 CLI；使用本地 OS 权限与已登记 artifact，不经过 HTTP 公开写接口，也不暴露给模型/Runtime。
 
-**前提**：作者表已通过 `/api/uploads` 登记（`role=source_data`），得到 `sha256`；run/series 的字段、单位与映射按 `docs/api-contract.md` 的“运行 + 序列”模型。CLI 参数以 JSON spec 文件传递，便于审计与复现。**设计目标**：P4 实现；当前 `cli.py` 尚无此命令。
+**前提**：作者表已通过 `/api/uploads` 登记（`role=source_data`），得到 `sha256`；run/series 的字段、单位与映射按 `docs/api-contract.md` 的“运行 + 序列”模型。CLI 参数以 JSON spec 文件传递，便于审计与复现。**设计目标**：P7 实现；当前 `cli.py` 尚无此命令。
 
 **使用案例**
 
@@ -1040,7 +1043,7 @@ co2pr runs ingest --spec artifacts/ingest/piperion_fe.json
 
 ## 9. 兼容别名与迁移
 
-当前 `server.py` 是 MVP，部分路径/方法与 v1 不同；P3 迁移时保留以下别名并标记弃用，P5 后移除：
+当前 `server.py` 是 MVP，部分路径/方法与 v1 不同；P3 迁移时保留以下别名并标记弃用，P4 前端切到正式接口后移除：
 
 | 当前实现 | v1 正式接口 | 迁移处理 |
 | --- | --- | --- |
@@ -1050,13 +1053,15 @@ co2pr runs ingest --spec artifacts/ingest/piperion_fe.json
 | `GET /api/sources`（`{sources:[...]}`） | `GET /api/sources` | 保留 `sources` 键，增加 `next_cursor`，向后兼容 |
 | `GET /api/session/<id>`、`/api/trace/<id>`、`/api/source/<id>`、`/api/ask`、`/pdf/<sha>` | 同名 v1 路径 | 字段只增；现有 UI 可逐步切换 |
 
-`/api/runs*`、`/api/artifacts*`、`/api/review`、`/api/jobs*` 为新增接口；当前 `server.py` 未实现。迁移期间兼容别名不列入正式契约；OpenAPI 中可标 `deprecated: true`，测试覆盖新旧路径并在 P5 后删除别名。
+`/api/runs*`、`/api/artifacts*`、`/api/review`、`/api/jobs*` 为新增接口；当前 `server.py` 未实现。迁移期间兼容别名不列入正式契约；OpenAPI 中可标 `deprecated: true`，测试覆盖新旧路径并在 P4 前端迁移完成后删除别名。后置接口保持完整契约，不因首期实现范围而删除使用案例。
 
 ## 10. 实现与验收衔接
 
-1. **P0**：冻结 Pydantic/OpenAPI 契约并导出 `contracts/openapi.json`；用契约测试验证请求/响应模型与错误信封；按“run + series”同步数据 schema 后，冻结本契约。
-2. **P3**：FastAPI 迁移（替代当前标准库 server），实现 `/api/ask`（文献路径）、`/api/session/{id}`、`/api/health`、`/api/sources*`、`/pdf/{sha}`、`/api/uploads`、`/api/jobs/{job_id}`；统一鉴权与错误；保留兼容别名；生成 OpenAPI。`/api/trace`、`/api/verify` 与人工复核界面按 P5 的 M06 验收。
-3. **P4**：实现 `/api/runs*` 读取、`/api/ask` 的 numeric 上下文、`/api/artifacts*`、`/recompute` 与 `co2pr runs ingest` CLI；使用 P3 已提供的上传/作业接口；接入 run/series 数据模型。
-4. **P5**：实现 `/api/trace`、`/api/verify`、`/api/review`（人工鉴权）与前端集成；完成上传/复核的 12 场景 UAT，前端切换到 v1 正式接口和 [UAT 场景](phased-acceptance.md)。
-5. 本文件的每个接口都必须有契约测试与可运行示例；`docs/api-contract.md` 与生成后的 OpenAPI 不一致时先修文档与模型，不得只改实现。
+1. **P0**：冻结 Pydantic/OpenAPI 接口形状并导出 `contracts/openapi.json`；用契约测试验证请求/响应模型与错误信封。首期与后置接口都在总览中标注实施阶段；数值 schema 仍待 P7 数据契约定稿。
+2. **P3**：FastAPI 迁移（替代当前标准库 server），实现 `/api/ask`（文献路径）、`/api/session/{id}`、`/api/health`、`/api/sources*`、`/pdf/{sha}`、`/api/uploads`、`/api/jobs/{job_id}`；统一鉴权与错误；保留兼容别名；生成 OpenAPI。
+3. **P4**：实现 `/api/trace`、`/api/verify`、`/api/review`（人工鉴权）与前端集成；完成 10 场景文献 UAT；前端切到 v1 正式接口后移除兼容别名。
+4. **P5–P6**：用首期接口完成文献 sealed 评测与首期交付验收；首期 API/OpenAPI 与实现一致。
+5. **P7**：实现 `/api/runs*` 读取、`/api/ask` 的 numeric 上下文、`/api/artifacts*`、`/recompute`、`co2pr runs ingest` CLI 与数值对象的人工复核；使用 P3 已提供的上传/作业接口；按 P7 冻结的 run+series 数据契约同步 schema/OpenAPI/资格字段。
+6. **P8**：完成数值与最终 sealed、全系统最终验收；最终交付版本与 API 契约、OpenAPI 和 sealed 候选一致。
+7. 本文件的每个接口都必须有契约测试与可运行示例；`docs/api-contract.md` 与生成后的 OpenAPI 不一致时先修文档与模型，不得只改实现。
 

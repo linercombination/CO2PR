@@ -4,6 +4,8 @@
 定位：**最终目标架构**，作为开发、评审与验收的依据；验收条件与风险见 [../acceptance.md](../acceptance.md)。
 范围：整个 CO₂RR 科研智能体——交互与入口、FastAPI、LangGraph Runtime、功能服务、共用工具、数据/存储、输出/寻踪、评测隔离。
 
+> 实施优先级（非进度）：首期先交付 NotebookLM 类文献证据问答（P0–P6），时序预测与 View Artifact 后置（P7–P8）；终态架构与验收条件不裁剪。当前 v2 22 表目标将随 P7 run+series 数据契约修订（首期只建 18 张文献/共享表）。
+
 ## 1. 系统定位
 
 **混合式科研智能体**：Agent 负责理解请求、组织证据、编排工具与汇总；确定性程序负责校验、检索、重排、单位/数值计算、模型推理与回执；LLM 只在受约束的节点中做 query planning 与 evidence-grounded synthesis。

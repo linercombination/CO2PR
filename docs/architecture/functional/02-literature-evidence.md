@@ -60,7 +60,7 @@ flowchart TD
 
 ## 4. 涉及的数据表（完整见 08）
 
-文献路径涉及的核心表（完整 22 表见 [08](08-data-and-contracts.md)）：`meta`、`sources`、`artifacts`、`artifact_source`、`parse_versions`、`parse_units`、`pages`、`chunks`、`chunks_fts`、`chunk_embeddings`、`evidence_span`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`、`tool_calls`、`human_reviews`。
+文献路径涉及的核心表（完整目标 schema 见 [08](08-data-and-contracts.md)；当前 22 表目标待 P7 按 run+series 修订）：`meta`、`sources`、`artifacts`、`artifact_source`、`parse_versions`、`parse_units`、`pages`、`chunks`、`chunks_fts`、`chunk_embeddings`、`evidence_span`、`sessions`、`claims`、`citations`、`retrieval_log`、`receipts`、`tool_calls`、`human_reviews`。
 
 ## 5. 与 RAG/Runtime 的关系
 
