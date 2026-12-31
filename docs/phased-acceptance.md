@@ -1,13 +1,15 @@
-# 阶段验收与实施门槛
+# 阶段实施、人工验收与归档
 
-日期：2026-12-31  
+[评审复验矩阵](review-matrix.md) · [迁移快照](implementation/migrations.md)
 定位：本文件依据 `docs/architecture/`、`docs/implementation/` 与 [验收与风险](acceptance.md) 的最终设计，把实现拆成 P0–P8 九个阶段，规定每阶段的功能范围、自动化验收、强制人工验收与退出条件。实施顺序为**首期 NotebookLM 类文献证据问答（P0–P6）优先，时序预测与数值扩展（P7–P8）后置**；首期交付验收（P6）不等于全系统最终验收（P8）。最终设计、后置模块与最终验收条件不因排序而删除。
 
 本文件是**随进展动态维护的阶段实施与验收文档**：第 3 节 checkbox 是阶段进度状态源，随实际进展更新；不改变最终目标方案，也不替代 [验收与风险](acceptance.md) 的最终验收条件。
 
-关联：[验收与风险](acceptance.md)、[架构文档索引](architecture/README.md)、[最终模块实现表](implementation/final-module-implementation.md)、[模块复用/二开总表](implementation/module-reuse-matrix.md)、[API 契约](api-contract.md)、[决策记录](decisions.md)、[语料与来源](sources.md)、[后续扩展与非目标](roadmap.md)。
+关联：[验收与风险](acceptance.md)、[架构文档索引](architecture/README.md)、[最终模块实现表](implementation/final-module-implementation.md)、[模块复用/二开总表](implementation/module-reuse-matrix.md)、[API 契约](api-contract.md)、[决策记录](decisions.md)、[语料与来源](sources.md)、[研究边界](roadmap.md)。
 
 ## 1. 使用方式与原则
+
+签字前核实独立评审、领域复核、见证人的排期与利益冲突声明。每条[复验要求](review-matrix.md)按下列阶段归档输入、预期、实测和证据引用。界面交付和科研结论独立判定。权限、时间可见性、证据真实性、调用次数与封存隔离是硬限制。性能目标例外须负责人书面记录范围、到期与复查点，不能豁免硬限制或验收门槛。
 
 1. **设计不变，分阶段交付**：阶段只规定实施顺序、验收证据与放行门槛；最终范围、接口、数据契约和边界仍以设计文档为准，不因分阶段缩小范围。首期先交付文献证据问答；M05 数值/时序与 M09 View Artifact 不删除，完整保留在后置 P7–P8。设计变更须先同步架构/实现/决策/验收文档，再更新本文件的阶段范围与门槛。
 2. **阶段顺序与依赖**：按 P0 → P8 顺序放行。先完成首期 P0–P6，再进入后置 P7–P8；允许在不影响首期交付、不改变首期数据契约的前提下提前准备后置设计或数据，但不得用未通过前置阶段的产出作为通过依据，也不得用后置功能阻塞首期验收。未通过阶段不得进入下一阶段。
@@ -15,7 +17,7 @@
 4. **人工门**：P1、P2、P4、P5、P6、P7、P8 设置**强制人工验收**；P0、P3 不设人工门，但必须有非作者代码评审。P3 的人工中断/恢复与人工复核链路在 P4 UAT 中强制验收。强制人工门须由未参与该阶段实现的人参与签字，实现者不得作为唯一验收人。
 5. **判定**：每阶段只有“通过”才可勾选第 3 节 checkbox。“有条件通过”只适用于非阻断问题，须在本阶段复验闭环后方可视为通过；未闭环前不得进入下一阶段、checkbox 保持未勾选。任何阻断问题、强制人工门未完成或证据缺失，均判“不通过”。
 6. **进度维护**：第 3 节是阶段进度的唯一状态源；checkbox 必须随实际进展动态更新，不得预勾选。全部条件满足、强制人工门签字并完成验收记录后，才能勾选对应阶段并登记日期与验收记录编号。
-7. **封存隔离**：任何阶段不得读取或使用 `evals/sealed` 调参。P5 冻结的首期文献封存集只供本地 runner 按协议运行；P8 再冻结并运行数值任务与最终七类题集的封存版本。某封存集一旦冻结，只供本地 runner 按协议运行；P5 后若改变候选版本，须按新版本重新冻结并评测；P8 的最终评测按最终候选与最终 sealed 版本重新运行并见证，不沿用旧 sealed 结果调参或冒充最终结果。
+7. **封存隔离**。P2 迭代前锁定研究分组，只用合成题演练。P5 与 P8 分配互斥留出组。每个正式候选只跑一次。失败保留原记录，开发侧仅用独立 dev 排错。重验必须有新留出和见证，旧题只作回归，无新组不发布新独立成绩。
 8. **首期范围边界**：首期（P0–P6）只交付 NotebookLM 类文献证据问答：文献/来源/解析/证据、混合 RAG、Runtime/API、工作台、寻踪/verify、人工复核、文献版 dev/sealed 与首期报告。以下**明确后置至 P7–P8**：M05 数值/时序、M09 View Artifact（Chart/Table/Timeline/Digitized/Flint/Recompute）、数值 `science_*` 与 `output_artifacts` 表、`numeric_constraint` 题库与数值评测、`/api/runs*`、numeric `/api/ask`、`/api/artifacts*`、`/recompute` 与 `co2pr runs ingest`。文献引用卡片与证据链仍由 M01/M06 在首期提供。
 
 ## 2. 角色、人工验收与判定规则
@@ -38,7 +40,7 @@
 
 ### 2.3 阻断级问题（任一出现即本阶段不通过）
 
-1. **真值/封存泄漏**：sealed 内容、题号、真值或标注进入运行库、FTS5/FAISS、prompt、缓存、日志、LangSmith 或 Git；非 runner 进程可读 sealed；接触 sealed 后用于调参。
+1. **真值或标注泄漏**。候选获取题库、私有题号、答案、标注、必引关联或留出目标，封存内容写入项目库、索引、缓存、日志、LangSmith 或 Git，或根据结果调参，均为阻断。隔离推理允许单条脱敏题面和许可范围，原始论文自然引文不算泄漏。
 2. **事实与出处错误**：SHA 不符；来源、解析版本、页码或引用错配；quote 非原文精确子串；单位/量纲、缺失、事件/删失处理错误；原件被改写覆盖；把数字化点或作者报告值冒充原始观测。
 3. **流程越权**：LLM 选择工具/证据或计算数值；绕过 allowlist；工具读取 sealed 或评测数据；评测写运行库；人工复核被自动通过；原始只读源被修改。
 4. **静默失败**：隐藏错误、回退、低文本/OCR 或覆盖不足；失败不写回执；verify 失败自动删除证据；把未命中说成“文献不存在”。
@@ -52,11 +54,11 @@
 
 - 自动化证据：测试/命令日志、报告、计数与哈希、JSON/CSV 导出、截图或链接；关键结论须标明输入版本、运行时间和设备条件。
 - 人工证据：样本清单、人工裁决表、UAT 记录、见证声明与签字页。
-- 每阶段验收完成后，填写附录 A，保存为 `docs/acceptance-records/P<N>-r<k>.md`（`r1` 首次，重开/重验依次为 `r2`、`r3`…；只含结论、证据索引、签字与哈希，不含数据/真值/密钥；首次使用时创建目录）。保存新记录后，在第 3 节勾选对应项并登记记录编号；不得覆盖旧记录。若阶段被重开，保留旧记录、取消勾选并写明原因，重验后新增 `r<k>`。
+- 每阶段验收完成后，填写附录 A，保存为 `docs/acceptance-records/P<N>-r<k>.md`（`r1` 首次，重开/重验依次为 `r2`、`r3`…；只含结论、证据索引、签字记录编号与哈希，签字原件和私有附件离线受控保管，不含数据/真值/密钥；首次使用时创建目录）。保存新记录后，在第 3 节勾选对应项并登记记录编号；不得覆盖旧记录。若阶段被重开，保留旧记录、取消勾选并写明原因，重验后新增 `r<k>`。
 
 ### 2.5 性能与成本预算
 
-P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段关键流程的性能/成本预算与测量条件（固定硬件、冷热启动、样本量），记入验收记录；P5、P6、P8 的性能/成本证据须对照已冻结预算并说明测量条件。报告须给出 P50/P95、资源与成本并与预算对照。超预算须优化，或由项目负责人书面接受并列入已知限制；不得无解释的超时、无限重试或以平均延迟掩盖尾部失败。
+P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段关键流程的性能/成本预算与测量条件（固定硬件、冷热启动、样本量），记入验收记录；P5、P6、P8 的性能/成本证据须对照已冻结预算并说明测量条件。报告须给出 P50/P95、资源与成本并与预算对照。硬上限超出即不通过。性能目标超出须优化，或由负责人书面记录例外范围、截止、复查结果及已知限制，复验关闭后才能通过；不得无解释的超时、无限重试或以平均延迟掩盖尾部失败。
 
 ## 3. 阶段进度清单（动态维护）
 
@@ -81,7 +83,7 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 
 | 阶段 | 期 | 目标 | 主要模块 | 强制人工验收 | 阶段门核心证据 |
 | --- | --- | --- | --- | --- | --- |
-| P0 | 首期 | 环境、首期 18 张文献/共享表、迁移/备份/回滚、边界与 CI | M08（底座）、S12/S13 | 无（须非作者代码评审） | schema/迁移/备份恢复日志、CI、敏感数据与权限探针 |
+| P0 | 首期 | 环境、首期 lit-v2 文献与共享对象、迁移/备份/回滚、边界与 CI | M08（底座）、迁移与安全 | 无（须非作者代码评审） | schema/迁移/备份恢复日志、CI、敏感数据与权限探针 |
 | P1 | 首期 | 来源、原件、解析、分块与证据锚点 | M02、M08 | **有**：数据与解析抽查 | 导入/SHA/解析报告、evidence 校验、人工复核签字 |
 | P2 | 首期 | 六类文献题的混合检索、证据问答与开发集冻结 | M10、M02 | **有**：开发集标注与引用抽查 | dev manifest、检索/引用/弃答指标、人工裁决表 |
 | P3 | 首期 | LangGraph Runtime、工具调度与文献 API | M03、M04、M01（API） | 无（须非作者代码评审；人工中断在 P4 UAT 验收） | API/CLI 契约、allowlist/预算/超时、检查点/中断、回执 |
@@ -98,14 +100,15 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 
 **目标**：形成可重复安装、可迁移、可回滚、权限边界清晰的工程底座，为首期文献证据问答提供唯一真源与测试/CI 基础。
 
-**范围与交付**：README 的可复现安装/依赖锁定/测试章节；API 契约 v1（[api-contract.md](api-contract.md)）与 Pydantic/OpenAPI 契约测试骨架；应用与 MinerU 分离环境（MinerU 独立 Python 3.12）及依赖锁定；Node/pnpm 前端环境；**首期 SQLite schema（18 张文献/共享表，含 FTS5 虚表 `chunks_fts`，WAL、外键、`meta.schema_version`）**；v1→首期 schema 迁移、备份、回滚；`data/`、`artifacts/`、`evals/`、`.env` 忽略与敏感数据扫描；独立 checkpoint/sealed 目录与权限骨架；CI、基础测试与验收包骨架。首期不建数值 `science_*`、`science_series` 与 `output_artifacts` 表；数值表与 run+series 数据契约在 P7 冻结后以增量迁移加入，不用空壳表占位。
+**范围与交付**：README 的可复现安装/依赖锁定/测试章节；API 契约 v1（[api-contract.md](api-contract.md)）与 Pydantic/OpenAPI 契约测试骨架；应用与 MinerU 分离环境（MinerU 独立 Python 3.12）及依赖锁定；Node/pnpm 前端环境；**首期 SQLite schema（lit-v2 文献与共享对象，含 FTS5 虚表 `chunks_fts`，WAL、外键、`meta.schema_version`）**；v1→首期 schema 迁移、备份、回滚；`data/`、`artifacts/`、`evals/`、`.env` 忽略与敏感数据扫描；独立 checkpoint/sealed 目录与权限骨架；CI、基础测试与验收包骨架。首期不建数值 `science_*`、`science_series` 与 `output_artifacts` 表；数值表与 run+series 数据契约在 P7 冻结后以增量迁移加入，不用空壳表占位。
 
 **自动化验收（全部满足）**
 - **A0.1 安装与基线测试**：按 README 在干净环境完成安装；应用、MinerU 独立环境与前端依赖版本锁定；`python -m unittest discover -s tests -v` 通过（含现有测试与新增底座测试）；无隐藏手工步骤。
-- **A0.2 schema 与迁移**：初始化/迁移得到首期 18 张文献/共享表（含 `chunks_fts` 虚表）；`PRAGMA integrity_check`、`PRAGMA foreign_key_check` 通过；从 v1 备份迁移可成功，legacy 引用逐条列入报告（不伪造、不丢弃）；迁移幂等；注入失败可回滚；备份→恢复→校验往返成功。迁移后的 schema 版本与后续 P7 数值扩展路径在迁移说明/报告中明确。
-- **A0.3 数据与秘密边界**：`git ls-files` 与敏感文件/密钥扫描均不包含 `data/`、`artifacts/`、`evals/dev`、`evals/sealed`、`evals/runs`、`.env`、PDF/数据库/密钥；sealed/checkpoint/项目库目录分离；应用配置不包含 sealed 路径；非评测账户读取 sealed 探针被拒绝。
+- **A0.2 schema 与迁移**：初始化/迁移得到首期 lit-v2 文献与共享对象（含 `chunks_fts` 虚表）；`PRAGMA integrity_check`、`PRAGMA foreign_key_check` 通过；从 v1 备份迁移可成功，legacy 引用逐条列入报告（不伪造、不丢弃）；迁移幂等；注入失败可回滚；备份→恢复→校验往返成功。迁移后的 schema 版本与后续 P7 数值扩展路径在迁移说明/报告中明确。
+- **A0.3 数据与秘密边界**。检查 Git 清单和交付包。data/、artifacts/ 仅各自 README.md 例外，evals/dev、evals/sealed、evals/runs、私有验收附件、.env、PDF、数据库和密钥禁入。evals/runner 只收无数据代码。合成夹具验证允许与拒绝路径。项目、检查点与封存目录分离，非评测账户权限探针拒绝。
 - **A0.4 CI 与可复现**：CI 在每次变更运行测试、敏感文件/密钥扫描与 schema 冒烟；记录 Python/Node/系统/依赖版本与许可证清单；新环境可按锁定版本复现。
 - **A0.5 文档与验收基线**：架构/图源/验收文档与 API 契约的链接/JSON 示例检查通过；阶段验收文档与 `docs/acceptance.md`、`AGENTS.md` 的维护规则一致。
+- **A0.5 补充**。A01–A09、D01–D03、R01、T03、T10 先以纸面流程和合成请求核对。按来源模板只读盘点三文件，登记独立实验、有效信号、可配对数与降级边界，预留数值组，不启动 P7 实现。
 
 **人工验收（无强制门）**：P0 不设人工验收门；须有一名未参与该阶段实现的评审人完成代码/配置评审，覆盖 schema、迁移回滚、权限边界与 CI。评审记录入 P0 验收包。
 
@@ -115,14 +118,15 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 
 **目标**：建立从来源到原件、解析、结构单元、chunks 与证据锚点的可信底座；保留可回查的版本与低文本/OCR 限制。
 
-**范围与交付**：M02 文献导入/解析/证据；M08 的 artifact/source/parse/chunks/evidence 表；Zotero 只读 metadata 与台账导入；正文 PDF、SI、源表、图的 artifact 登记；MinerU 主解析 + Poppler 回退；`parse_versions`、`parse_units`、`pages`、`chunks`、`evidence_span`；解析/导入报告、SHA 清单与复核清单。
+**范围与交付**：M02 文献导入/解析/证据；M08 的 artifact/source/parse/chunks/evidence 表；Zotero 只读 metadata 与台账导入；正文 PDF、SI、源表、图的 artifact 登记；MinerU 主解析 + Poppler 回退；`parse_version`、`parse_units`、页清单、`chunks`、`evidence_span`；解析/导入报告、SHA 清单与复核清单。
 
 **自动化验收（全部满足）**
 - **A1.1 来源基线**：导入 146 篇来源与 146 个正文原件；SHA-256 146/146 与基线一致，0 重复、0 缺失；metadata 与 `docs/sources.md` 基线一致（DOI 125、缺失 21 不猜、摘要 144）；重复导入幂等；Zotero/原件只读且未被改写。
-- **A1.2 原件与角色**：所有已提供的主文、SI、源表、图均登记 `artifacts`，具备 `sha256/role/kind/media_type/version/license/source_ref/storage_kind/storage_uri`；同 SHA 多来源写 `artifact_source`；上传副本按 SHA 内容寻址；DB 无 PDF BLOB；全量 SHA 复核通过。
+- **A1.2 原件与角色**。artifacts 只记 SHA、媒体、大小与存储引用。source_artifacts 按来源、文件、角色及版本登记许可与原定位。同 SHA 多许可先授权后去重。上传副本按 SHA 寻址，无 PDF BLOB，全量复核通过。
 - **A1.3 解析与版本**：146 篇正文均有 `current_parse_id`（MinerU 主解析，Poppler 回退/基线均记录原因）；页覆盖 100%，无未登记缺页，0 个未处理失败；解析版本含 parser/version/config/status、低文本页与 OCR 标记；重解析只新增版本，旧 `parse_id`/旧引用仍可解析；Poppler 基线（135 ok + 11 partial）可回查，统计不与新解析混算。
 - **A1.4 结构单元与分块**：`parse_units` 保留可用类型（section/paragraph/table/table_cell/figure_caption/equation）及 `bbox/section_path/order/char` 等定位；`chunks` 结构感知（约 250–450 词、表格/图注独立、跳过参考文献），含 parse/page/char/section 等字段；相同配置重建 chunk 结果一致；不把表格摊平成正文。
-- **A1.5 证据锚点**：`evidence_span` 的 `parse_id/unit_id/chunk_uid/page/char/bbox/locator/quote/quote_sha256/sha256` 完整；quote 必须是原文精确子串；跨 unit/跨页拆条；越界/错误 quote 被拒绝；定位与哈希测试通过；至少覆盖正文、表格、图注、公式/OCR 等可用类型的锚点样例。
+- **A1.5 证据锚点**。按 M08 定位类型核查必填项、quote 与 quote_sha256、原文半开区间及可逆映射。跨页分条，按 chunk_evidence 关联。测试正文、表格、图注、公式、OCR 与越界拒绝。重切块不得破坏历史引用。
+- **A1.5 补充**。D01–D11 用少量真实样例验证定位后进行全量核验。发布中断不得混读两路索引，检查许可变化与旧引用回放。
 - **A1.6 SI、源表与图**：已提供的 SI/源表/图均登记角色，源表原值/物理行/单位不被改写，图注与图内数值分离，图内数值不靠 OCR 猜测；若某类材料不存在，在验收记录中标记“不适用”，不得伪造样本。
 - **A1.7 边界与可审计**：导入/解析/证据过程写回执；sealed 与 LangSmith 未被访问；原件/台账/Zotero 无写入；无整篇 PDF 外发。
 
@@ -138,15 +142,16 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 
 **目标**：建立 evidence-first 的混合检索、上下文组装、证据/LLM 生成与引用校验；冻结文献开发集并按 07 文档完成可复现的 dev 评测。
 
-**范围与交付**：M10（R01–R16）与 M02 的检索/证据链；FTS5/BM25、bge-m3/FAISS、RRF(k=60)、bge-reranker-v2-m3、MMR/每篇≤3、证据扩窗；查询规划、evidence/LLM 两种模式、claims/citations 校验、abstain/回退；首期文献开发集（dev 约占总题集 60%）与 manifest、标注、LangSmith dev trace/Ragas/自定义 evaluator 的可运行版本。
+**范围与交付**：M10与 M02 的检索/证据链；FTS5/BM25、bge-m3/FAISS、RRF(k=60)、bge-reranker-v2-m3、MMR/每篇≤3、证据扩窗；查询规划、evidence/LLM 两种模式、claims/citations 校验、abstain/回退；首期文献开发集（按研究分组）与 manifest、标注、LangSmith dev trace/Ragas/自定义 evaluator 的可运行版本。
 
 > 本阶段验收范围：只覆盖六类文献问题（`single_fact`、`mechanism`、`cross_paper`、`no_evidence`、`low_text_ocr`、`table_figure_si`）的检索、引用与弃答。首期不包含 `numeric_constraint` 题、数值任务、as-of/预测/评分；它们随 M05 后置至 P7/P8。最终首期 30–50 题的完整统计与 sealed 在 P5 关闭；P2 通过内部服务/CLI 验收检索与生成，端到端 FastAPI/Runtime 集成在 P3 复验。
 
 **自动化验收（全部满足）**
-- **A2.1 开发集冻结**：dev 至少 18 题（建议 24；首期 dev+sealed 合计 30–50），覆盖六类文献问题；每题具备答案要点、必引证据、可接受引用、禁止结论与 abstain 标签；至少 20% 且不少于 8 题由两人独立标注并裁决；`manifest.json` 含数据集版本、逐文件 SHA-256、条数、类别分布、标注版本、冻结时间与冻结人；冻结后只增版本不原地修改；sealed 数据集未被创建或读取（目录/权限骨架可存在但无数据，且不可被非 runner 读取）。
-- **A2.2 索引与检索**：FTS5 与 FAISS 从当前 chunks 建立；相同配置重建后检索结果一致；metadata/role/section/OCR 过滤在召回前生效；BM25 top 100 + dense top 100 → RRF k=60 → rerank top 40 → MMR λ=0.7/每篇≤3 → 最终 6–8 条、约 4–6k tokens；表格/图注独立、SI 可过滤、参考文献不召回；检索/重排/融合过程无 LLM 参与。
+- **A2.1 开发集冻结**：dev 至少 18 题（建议 20；首期 dev+sealed 合计 30–50），覆盖六类文献问题；每题具备答案要点、必引证据、可接受引用、禁止结论与 abstain 标签；至少 20% 且不少于 8 题由两人独立标注并裁决；`manifest.json` 含数据集版本、逐文件 SHA-256、条数、类别分布、标注版本、冻结时间与冻结人；冻结后只增版本不原地修改；sealed 数据集未被创建或读取（目录/权限骨架可存在但无数据，且不可被非 runner 读取）。
+- **A2.2 索引与检索**：FTS5 与 FAISS 从当前 chunks 建立；相同配置重建后检索结果一致；metadata/role/section/OCR 过滤在召回前生效；BM25 top 100 + dense top 100 → RRF k=60 → rerank top 40 → MMR λ=0.7/每篇≤3 → 最终 0–8 窗、最多 6000 tokens；表格/图注独立、SI 可过滤、参考文献不召回；检索/重排/融合过程无 LLM 参与。
 - **A2.3 生成与引用**：evidence 与 llm 两种模式（如启用）均只能使用给定 evidence；claims 只绑定 `evidence_id`；quote 精确；无效证据/引用被丢弃；无有效 claim 时回退/abstain；scope 不被越过；低文本/OCR 有 warning；LLM 不可用/JSON 失败时显式回退 evidence，不静默。
-- **A2.4 dev 质量门槛**：按 07 文档第 5 节口径与分母计算，默认题目宏平均（macro），每项报告 numerator/denominator/`n`。`必引证据召回` 的对象为最终证据集；`跨篇覆盖` 在跨篇题上按题宏平均；`Citation support precision` 以全部 claim–citation 对为分母；`答案要点正确率` 以全部必答要点按题宏平均计分。语义指标由 judge 全量计算，人工分层抽查（≥20% 且 ≥8 条）用于校准与分歧裁决；冲突以人工裁决修订报告；人工抽查不替代全量分母。
+- **A2.3 补充**。R01–R11 与 E01–E08 先跑 BM25 摘录和合成隔离试验，再按相同预算加组件。验证跨实验拼接反例、冲突、单篇一窗、空范围、分组预留和无分母处理。
+- **A2.4 dev 质量门槛**：按 07 文档第 5 节口径与分母计算，默认题目宏平均（macro），每项报告 numerator/denominator/`n`。`必引证据召回` 的对象为最终证据集；`跨篇覆盖` 在跨篇题上按题宏平均；`Citation support precision` 以全部 claim–citation 对为分母；`答案要点正确率` 以全部必答要点按题宏平均计分。语义指标由 获准本地评分器或人工全量计算，人工分层抽查（≥20% 且 ≥8 条）用于校准与分歧裁决；冲突以人工裁决修订报告；人工抽查不替代全量分母。
 
   下表全部在六类文献问题上评估；两种模式如启用均须满足下表适用门槛：
 
@@ -180,14 +185,15 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 
 **范围与交付**：M03 LangGraph Runtime（`load_session → plan_query → route → literature/metadata → tools → synthesize/evidence → validate_citations → persist → finalize`）；M04 工具注册表、allowlist、Schema、预算/超时/幂等、回执与错误码；M01 后端 FastAPI（按 [API 契约](api-contract.md) 实现首期接口：`/api/ask` 文献路径、`/api/session/{session_id}`、`/api/health`、`/api/sources`、`/api/source/{source_id}`、`/api/uploads`、`/api/jobs/{job_id}`、`/pdf/{sha256}`）与保留 CLI；会话状态、检查点、人工中断机制；LangSmith 旁路。
 
-> 本阶段验收范围：文献与元数据路径。数值路径在 P7 接入并复验 Runtime 集成；`/api/runs*`、numeric `/api/ask`、`/api/artifacts*`、`/recompute`、`co2pr runs ingest` 均在 P7 完成。`/api/trace`、`/api/verify`、`/api/review` 与工作台在 P4 完成；P3 必须提供可测试的人工中断/恢复机制，其人工走查在 P4 UAT 强制验收。
+> 本阶段验收范围：文献与元数据路径。数值路径在 P7 接入并复验 Runtime 集成；`/api/runs*`、numeric `/api/ask`、`/api/artifacts*`、`/recompute`、`co2pr runs ingest` 均在 P7 完成。`/api/trace`、`/api/verify`、`/api/review` 与工作台在 P4 完成；P3 还包括受保护的 GET /api/sessions 和会话快照导出。P3 必须提供可测试的人工中断/恢复机制，其人工走查在 P4 UAT 强制验收。
 
 **自动化验收（全部满足）**
-- **A3.1 API/CLI 与主链路**：按 [API 契约](api-contract.md) 实现 P3 范围接口；`/api/ask` 走完整 Runtime 图并返回约定字段；相同输入经 CLI 与 FastAPI 得到的持久化事实一致（除 run_id/时间戳）；`/api/session` 可取回会话与状态；OpenAPI 文档可用；错误响应统一 envelope，不泄露堆栈。
+- **A3.1 API/CLI 与主链路**：按 [API 契约](api-contract.md) 实现 P3 范围接口；`/api/ask` 走完整 Runtime 图并返回约定字段；相同输入经 CLI 与 FastAPI 得到的持久化事实一致（除 run_id/时间戳）；`/api/session/{session_id}` 可取回会话与状态；OpenAPI 文档可用；错误响应统一 envelope，不泄露堆栈。
 - **A3.2 工具与 allowlist**：工具注册表、name@version、Schema 校验、预算/超时/幂等键与执行回执生效；allowlist 按节点固定；模型节点无法选择工具/证据或越权调用（如只读节点调用写工具、非人工主体调用人工复核工具，均返回 `not_allowed`）；错误码（`invalid_request`、`not_allowed`、`not_found`、`budget_exceeded`、`timeout`、`conflict`、`internal_error`）有测试，每次调用写 `tool_calls` 与回执，失败也留痕。
 - **A3.3 会话、预算与检查点**：State 字段与业务状态分离；预算硬限制（子查询/候选/证据/claims 上限）生效；超时/重试按规则执行，不无界重试；`thread_id=session_id`；检查点独立库；重启后会话可恢复；删除/损坏检查点不改变 `sessions/claims/citations/receipts` 事实。
 - **A3.4 人工中断与恢复**：测试夹具中的复核/确认节点经 interrupt 挂起、状态持久化、恢复后继续；无人工输入不得自动通过；超时/取消有可见状态与回执；人工动作与 actor 记录完整。
 - **A3.5 原文件与上传边界**：`/pdf/{sha}` 仅按 artifact 登记解析并支持 Range；`/api/uploads` 按 SHA 保存副本并登记 PDF/SI/源表/图角色，作业状态可查；拒绝任意路径/URL/SQL；不读取 sealed；`/api/sources` 只返回允许字段；有对应测试。
+- **执行复验**。T01–T12 验证服务边界、三种状态、重传、审批竞争、崩溃、不可审计失败和权限隔离。P4 从工作台复验人工操作与读取。
 - **A3.6 观测与降级**：LangSmith 记录 trace/节点/工具/参数/证据 ID/回退/延迟/成本；关闭或不可用不影响本地证据链与回执；不发送整篇 PDF/sealed。
 - **A3.7 测试与评审**：Runtime 节点、API、工具/allowlist/错误/预算/检查点/中断、CLI 等价测试通过；现有回归测试不下降；P50/P95、失败/超时/回退数写入报告并与 P3 冻结预算对照；完成非作者代码评审。
 
@@ -203,7 +209,7 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 
 **自动化验收（全部满足）**
 - **A4.1 工作台 E2E**：从 Open Notebook UI 发起文献问答，经我们的 FastAPI/Runtime，不绕过 Runtime/工具；UI 只做展示与交互；citation/PDF/trace/verify/人工复核页面可用；页面不接入 Open Notebook 自带 RAG/事实源；首期不出现数值预测或 Artifact 页面。
-- **A4.2 出处链与核验**：验收样本中所有 claim/citation 均可重建完整文献出处链；verify 按完整性/来源匹配/定位/解释/人工复核分层报告；低文本/OCR 仅 warning；verify 失败不自动删除证据；`interpretation_verified` 默认 false；本地链缺失返回 `trace_incomplete`；每次动作有回执与 `payload_sha256`。
+- **A4.2 出处链与核验**：验收样本中所有 claim/citation 均可重建完整文献出处链；verify 按identity/locator/lineage/integrity/support 和独立人工状态分层报告；低文本/OCR 仅 warning；verify 失败不自动删除证据；`interpretation_verified` 默认 false；本地链缺失返回 `trace_incomplete`；每次动作有回执与 `payload_sha256`。
 - **A4.3 回执、篡改与导出**：对证据/回执/导出物做篡改注入测试可被发现；导出物含 provenance、哈希与回执；LangSmith 只作旁路；`trace_incomplete` 等失败语义可见；导出不含 sealed。
 - **A4.4 人工复核**：`human_reviews` 仅 `actor=human` 可写、追加不可改；首期覆盖 claim/引文、证据锚点/引用定位、上传/解析版本等表单的显式提交；interrupt/resume 不自动通过；冲突记录与历史可查；审核结果不自动改写原始证据。
 - **A4.5 浏览器与权限测试**：关键页面 E2E/无障碍/错误态测试通过，关键流程耗时与 P4 冻结预算对照；`/api/review` 越权被拒；`/pdf/{sha}` 防路径遍历；上传/导出权限符合设计；UI 不展示 sealed 信息。
@@ -234,11 +240,12 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 **范围与交付**：M07 与 M03/M04/M10：首期文献 dev 的 LangSmith experiments/trace、Ragas、自定义 evaluator；**六类文献题的 sealed 题集**/标签/参考答案冻结与隔离；本地 sealed runner；泄漏检查；首期报告与失败清单；judge 与人工抽查。首期不冻结 `numeric_constraint` 题、数值任务或数值真值；它们留到 P8 的最终题集。
 
 **自动化验收（全部满足）**
-- **A5.1 题集与标注**：首期 dev + sealed 合计 30–50 题（建议 40）；dev 与 sealed 均覆盖六类文献问题，按论文/主题分组隔离（或记录重叠）；合并至少 20% 且不少于 8 题双人独立标注并裁决；`manifest.json` 记录版本、SHA-256、条数、类别、标注版本、冻结时间/人；sealed 一次性冻结、只读。首期题集不包含 `numeric_constraint` 题与数值任务。
-- **A5.2 dev 观测**：汇总并复核 P2 的 dev 对照与消融（检索阶段、BM25 vs hybrid、rerank on/off、evidence vs LLM）；LangSmith experiments 可跑出 trace、检索候选/参数、证据 ID、回退、延迟/成本；Ragas 与自定义 evaluator（citation support、abstain、scope、trace/verify、leak_check）可运行并输出结构化结果；记录 judge 模型/版本/prompt 哈希；只使用 dev 数据与必要片段。
-- **A5.3 sealed runner 与单次运行**：runner 校验 manifest 与候选导出哈希后读取 sealed；仅 runner 进程可读 sealed；正式运行关闭 LangSmith 上传；运行前完成 `leak_check`；输出 `report.json`、`report.md`、`failures.jsonl`、`receipt.json`；报告含每个指标 numerator/denominator/`n`、类别/模式分解、judge 版本、全部运行尝试与失败清单；不复制 sealed 正文/标注。
-- **A5.4 防泄漏审计**：sealed 内容不出现在运行库、FTS5/FAISS、prompt、缓存、日志、LangSmith、Git；Runtime/检索/模型进程读取 sealed 被拒绝；首期 sealed 只含文献题，不包含数值任务或数值真值；`leak_check` 通过。
-- **A5.5 sealed 质量门槛**：最终候选满足下列最低门槛。口径同 07（默认题目 macro；每项报告 numerator/denominator/`n`；`Citation support precision` 以全部 claim–citation 对为分母；`答案要点正确率` 以全部必答要点按题宏平均）；judge 全量计算，人工分层抽查（dev+sealed 合计 ≥20% 且 ≥8 条）用于校准与分歧裁决，人工抽查不替代全量分母；阈值在 P5 冻结候选前不得基于 sealed 调整：
+- **A5.1 题集与标注**：首期 dev + sealed 合计 30–50 题（建议 40）；dev 与 sealed 均覆盖六类文献问题，按论文/主题分组隔离（重叠仅作回归）；合并至少 20% 且不少于 8 题双人独立标注并裁决；`manifest.json` 记录版本、SHA-256、条数、类别、标注版本、冻结时间/人；sealed 一次性冻结、只读。首期题集不包含 `numeric_constraint` 题与数值任务。
+- **A5.2 dev 观测**：汇总并复核 P2 的 dev 对照与消融（检索阶段、BM25 vs hybrid、rerank on/off、evidence vs LLM）；LangSmith experiments 可跑出 trace、候选名次与参数摘要、匿名证据键、回退、延迟/成本；Ragas 与自定义 evaluator（citation support、abstain、scope、trace/verify、leak_check）可运行并输出结构化结果；记录 judge 模型/版本/prompt 哈希；只使用 dev 数据与必要片段。
+- **A5.3 sealed runner 与单次运行**：runner 校验 manifest、候选程序与语料摘要后逐题投递，先封存输出并校验其摘要，再交由 runner 内部独立评分器对照私有标注；仅 runner 进程可读 sealed；正式运行关闭 LangSmith 上传；运行前完成 `leak_check`；输出 `report.json`、`report.md`、`failures.jsonl`、`receipt.json`；报告含每个指标 numerator/denominator/`n`、类别/模式分解、judge 版本、全部运行尝试与失败清单；不复制 sealed 正文/标注。
+- **A5.4 防泄漏审计**。按 M07 用导入清单、哨兵与访问日志检查。只投递临时 ID、题面和许可范围，冻结答案后才连接标注。临时写层清理，无外部 trace。题库隔离探针必须拒绝。首期只含文献题。
+- **A5.5 sealed 质量门槛**：最终候选满足下列最低门槛。口径同 07（默认题目 macro；每项报告 numerator/denominator/`n`；`Citation support precision` 以全部 claim–citation 对为分母；`答案要点正确率` 以全部必答要点按题宏平均）；获准本地评分器或人工全量计算，人工分层抽查（dev+sealed 合计 ≥20% 且 ≥8 条）用于校准与分歧裁决，人工抽查不替代全量分母；阈值在 P5 冻结候选前不得基于 sealed 调整：
+- **封存复验**。E01–E10 按 M07 核对分组、报告和候选哈希，开发组补查与人工对照分列。必答不足 20 题误弃须为零，零分母不判通过。
 
 | 指标 | 最低门槛 |
 | --- | --- |
@@ -257,9 +264,9 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 
 **人工验收（强制）**
 - **H5.1 sealed 冻结见证**：独立见证人核对 sealed 目录/文件哈希与 manifest、访问权限、冻结时间与冻结人、dev/sealed 隔离；确认无 sealed 内容进入运行时可见存储与 LangSmith。
-- **H5.2 单次正式运行见证**：见证人观察并记录正式运行编号、候选版本、导出哈希、runner 读取与运行日志；确认只运行一次；基础设施失败重跑须保留原因与全部失败尝试记录，且不得因结果不理想重跑。
+- **H5.2 单次正式运行见证**：见证人观察并记录正式运行编号、候选版本、导出哈希、runner 读取与运行日志；确认只运行一次；基础设施失败须保留全部尝试，仅在未投题时允许见证重启，且不得因结果不理想重跑。
 - **H5.3 报告人工复核**：项目负责人 + 领域复核人 + 独立见证人审阅首期报告；对 dev+sealed 输出合计抽查至少 20% 且不少于 8 条，覆盖全部六类与两种模式（如启用）；所有 `no_evidence`/`low_text_ocr` 题必查；judge 与人工分歧须裁决；核对 dev 对照/消融、指标分母、失败清单、结论边界与已知限制。
-- **H5.4 通过条件**：A5.5 全部门槛达到；无泄漏；sealed 单次运行；无 post-sealed 调参；人工抽查/见证/报告复核完成并签字。若候选在 P5 后改变，视为新候选：按新 sealed 版本重新冻结与运行，并重新见证；旧结果不得复用为调参依据。
+- **H5.4 通过条件**：A5.5 全部门槛达到；无泄漏；sealed 单次运行；无 post-sealed 调参；人工抽查/见证/报告复核完成并签字。若候选在 P5 后改变，视为新候选：按新的独立留出组重新冻结与运行，并重新见证；旧结果不得复用为调参依据。
 
 **退出条件**：A5.1–A5.6 全部通过 + H5 通过 + 记录归档；勾选第 3 节 P5。
 
@@ -270,11 +277,11 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 **范围与交付**：首期链路 M01–M04、M06–M08、M10（M05/M09 不在首期交付）；首期部署/运行说明与依赖清单；首期交付报告与验收包；P0–P5 阶段记录；首期演示与答辩可用的可复现证据。
 
 **自动化验收（全部满足）**
-- **A6.1 首期全链路**：文献问答（引用/PDF/trace/verify）、无据 abstain、低文本 warning、人工复核/恢复、上传与错误路径在 UI/API/CLI 上通过；所有入口走同一 Runtime/工具；不以演示脚本绕过持久化与回执。数值预测/比较/评分、as-of、Artifact、重算与数值工件导出不属首期验收范围。
+- **A6.1 首期全链路**：文献问答（引用/PDF/trace/verify）、无据 abstain、低文本 warning、人工复核/恢复、上传与错误路径在 UI/API/CLI 上通过；问答共享 Runtime，资源、复核和管理按 M04 独立授权；不以演示脚本绕过持久化与回执。数值预测/比较/评分、as-of、Artifact、重算与数值工件导出不属首期验收范围。
 - **A6.2 安全与隐私**：非评测账户读取 sealed 被拒；Runtime/检索/模型/LangSmith 不接触 sealed；`/pdf/{sha}` 仅按登记 artifact；上传/导出/复核权限正确；Git 与交付包不含数据/真值/密钥；不向模型/LangSmith 发送整篇 PDF；Zotero/原件未被修改。
 - **A6.3 恢复与一致性**：备份/恢复、迁移回滚、FTS5/FAISS 重建、checkpoint 丢失、LangSmith 关闭、超时/预算失败场景验证；失败不静默、证据不自动删除；引用关系、回执 payload 可复核；计数与索引一致。数值工件 `data_hash` 的一致性在 P7/P8 验收。
-- **A6.4 性能与成本**：记录首期关键流程 P50/P95、资源与成本；不超过 P2/P3/P4 冻结预算；无未解释的超时/失败/无限重试；记录目标环境与条件。
-- **A6.5 交付一致性**：P5 首期 sealed 报告、候选版本、运行配置、数据快照与交付 commit/tag 一致；P5 后无影响首期候选的改动（若有，须按新版本重跑 P5）；测试套件/链接检查/文档一致；P0–P5 证据包齐全；首期验收记录与签字页齐全。
+- **A6.4 性能与成本**：记录首期关键流程 P50/P95、资源与成本；满足 P2/P3/P4 硬上限，性能目标例外须按第 2.5 节书面闭环；无未解释的超时/失败/无限重试；记录目标环境与条件。
+- **A6.5 交付一致性**：P5 首期 sealed 报告、候选版本、运行配置、数据快照与交付 commit/tag 一致；P5 后无影响首期候选的改动（若有，须另取独立留出并重新见证 P5）；测试套件/链接检查/文档一致；P0–P5 证据包齐全；首期验收记录与签字页齐全。
 
 **人工验收（强制）：首期验收会**
 
@@ -291,26 +298,27 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 **目标**：在首期交付完成后，完成“实验/运行 + 多条独立信号序列”的运行库、as-of/delay、基线/零样本预测、条件比较、显式评分与 View Artifact 的确定性链路，接入 Runtime numeric 子图。
 
 **范围与交付**：
-- **数值数据契约冻结**：按已暂定的“实验/运行 + 多条独立信号序列”模型修订 [05 数值分析](architecture/functional/05-numeric-analysis.md)、[08 数据与契约](architecture/functional/08-data-and-contracts.md)、[04 共用工具](architecture/functional/04-shared-tools.md)、[06 寻踪/回执/核验](architecture/functional/06-provenance-receipts.md)、[09 View Artifact](architecture/functional/09-view-artifacts.md) 与 [API 契约](api-contract.md)：新增 `science_series`，每条序列独立拥有时间轴、值列、单位、缺失与来源；修正 `science_observation` 主键/唯一键与来源定位；定义 run 级资格/QC（允许预测/仅表征/暂禁及理由）；冻结首个预测任务的器件×产物、目标量、早期窗口、horizon、失效/终止/删失规则。最终表数、主键与迁移脚本在 A7.1 冻结，并同步更新 [验收与风险](acceptance.md) 条件 6 的表数口径（当前 22 表不再作为终态口径）。
-- **M05**：`run.ingest/read/query`、`science_*`、persistence/early mean/linear trend 三个基线 + 1 个主用零样本模型（Chronos 或经冻结决策选定的唯一模型）、`forecast.trend`、`compare.conditions`、`forecast.score`、numeric 子图与回执；作者 TXT（FE/PiperION、Pot/PiperION、ProcParam/PiperION）入库与数值 dev 任务冻结。
+- **数值契约冻结**。按 M05 与 M08 固定 science-v3 迁移、运行与信号映射、运行资格（允许预测、仅表征、暂禁及理由）、时间轴、事件、删失、早期窗、目标量与任务版本。核验[迁移说明](implementation/migrations.md)及既有引用。
+- **M05**：`run.ingest/read/query`、`science_*`、persistence/early mean/linear trend 三个基线 + 1 个主用零样本模型（Chronos 或经冻结决策选定的唯一模型）、`forecast.predict`、`compare.conditions`、`forecast.score`、numeric 子图与回执；作者 TXT（FE/PiperION、Pot/PiperION、ProcParam/PiperION）入库与数值 dev 任务冻结。
 - **M09**：7 类工件的契约/注册/Builder/`data_hash`/revision/provenance/重算/导出、ArtifactRenderer 组件。
-- **API 与入库**：实现 `/api/runs*` 读取、`/api/ask` 的 numeric 上下文、`/api/artifacts*`、`/recompute` 与 `co2pr runs ingest` CLI；`/api/review` 扩展到 artifact/run/observation/score/digitized 目标；使用 P3 已提供的上传/作业接口。
+- **API 与入库**：实现 `/api/runs*` 读取、`/api/ask` 的 numeric 上下文、`/api/artifacts*`、`/recompute` 与 `co2pr runs ingest` CLI；`/api/review` 扩展到 artifact/run/observation（评分与数字化按工件修订） 目标；使用 P3 已提供的上传/作业接口。
 
 > 本阶段不接触数值 sealed；P5 的文献 sealed 也不得用于调参。P7 完成数值实现与 dev 验证，P8 再冻结并运行最终 sealed。
 
 **自动化验收（全部满足）**
-- **A7.1 数值数据契约与迁移**：05/08/04/06/09、API/OpenAPI 与验收条件 6 已同步；run + series 模型落地，`science_series` 存在，观测键包含 series 维度，来源/物理行可定位；run 级资格/QC 与首个预测口径有明确定义、字段/表与测试；原值/规范值、缺失、事件/删失、`available_at`、as-of/delay 契约完整；首期文献/共享表与既有引用可迁移、可回查；迁移幂等、失败可回滚，备份→恢复→校验通过。
+- **A7.1 数值数据契约与迁移**：05/08/04/06/09、API/OpenAPI 与验收条件 6 已同步；run + series 模型落地，`science_series` 存在，观测键包含 series 维度，来源/物理行可定位；run 级资格/QC 与首个预测口径有明确定义、字段/表与测试；原值/规范值、缺失、事件/删失、`known_s`、as-of/delay 契约完整；首期文献/共享表与既有引用可迁移、可回查；迁移幂等、失败可回滚，备份→恢复→校验通过。
 - **A7.2 入库与映射**：3 个作者 TXT 经 `run.ingest` 入库；原值、物理行、规范单位、缺失、事件/删失显式保留；每条序列独立时间轴/单位/来源；重复入库幂等；表头/单位歧义被拒绝并记录；每列/每文件映射报告与回执可查；源表原件不被修改；run 资格/QC 与理由可查且不被观测级 flags 替代。
-- **A7.3 as-of/delay 与防泄漏**：`run.query` 只返回同时满足 `t ≤ as_of − delay` 与 `available_at ≤ as_of` 的观测；缺失 `as_of`/`delay` 被拒绝；注入未来行、`available_at > as_of` 的行、截止后元数据/事件、全序列归一化均被测试捕获；`input_hash`、可见行引用与截止时刻写入结果/回执。
-- **A7.4 预测与比较**：3 个基线与主用零样本模型在同一 as-of 网格、同一 delay/目标下产出；输出含模型/版本/参数/horizon/输入哈希/区间定义；历史不足返回 `insufficient_data`/abstain；`compare.conditions` 仅做同窗同变量比较，报告覆盖/缺失/事件/可比性，不排名、不归因因果；开发数值任务按 07 文档冻结 20–30 个 as-of 点/运行（按可用 run 分组），封存值不参与；按 07 报告主模型 vs 3 基线的配对 dev 结果（覆盖全部 run/as-of/horizon、n、分母、baseline lift、失败清单；不要求主模型必然胜出，但不得只报模型或只报最优 run）。
+- **A7.3 as-of/delay 与防泄漏**。time_s 和 known_s 同时不晚于 as_of_s。显式 delay_s 仅在无实际或逐行估计时补入，不重复累加。缺参拒绝。注入未来观测、迟到行、截止后元数据、干预、后见 QC、全序列归一化和缓存跨时点访问，均不得影响输出。核对 input_hash、可见行及可用依据。
+- **A7.4 预测与比较**：3 个基线与主用零样本模型在同一 as-of 网格、同一 delay/目标下产出；输出含模型/版本/参数/horizon/输入哈希/区间定义；历史不足返回 `insufficient_data`/abstain；`compare.conditions` 仅做同窗同变量比较，报告覆盖/缺失/事件/可比性，不排名、不归因因果；开发数值任务按 07 文档冻结 20–30 个 as-of 点/运行（按可用 run 分组），封存值不参与；按 07 报告主模型 vs 3 基线的配对 dev 结果（覆盖全部开发组 run/as-of/horizon、n、分母、baseline lift、失败清单；不要求主模型必然胜出，但不得只报模型或只报最优 run）。
 - **A7.5 显式评分**：`forecast.score` 仅显式调用，读取目标窗、按目标时刻配对、报告分母/排除数；MAE/RMSE 必报；MAPE/sMAPE 按阈值处理，pinball/coverage 按条件报告；不回写预测；`score` 回执与 table artifact 可回查。
-- **A7.6 工件与交互**：7 类工件（chart/table/form/timeline/evidence/digitized_table/digitized_curve）契约与渲染入口可用；`artifact_id` 稳定、`revision` 单调、旧 revision 不可变、`data_hash` 可重算；data 只来自确定性工具；as-of/筛选等权威变更回调后端重算并生成新 revision；导出 PNG/SVG/CSV/JSON + provenance；LLM 只写 spec/标题/注释；data/provenance 中不含 sealed；数字化的 `digitized_*` 仅作为人工校准结果，不进入 `science_observation`。
+- **A7.6 工件与交互**：7 类工件（chart/table/form/timeline/evidence/digitized_table/digitized_curve）契约与渲染入口可用；`artifact_id` 稳定、`revision` 单调、旧 revision 不可变、`data_hash` 可重算；data 只来自确定性工具；as-of/筛选等权威变更回调后端重算并生成新 revision；导出 PNG/SVG/CSV/JSON + provenance；LLM 仅建议配色和非事实文案；data/provenance 中不含 sealed；数字化的 `digitized_*` 仅作为人工校准结果，不进入 `science_observation`。
 - **A7.7 Runtime 数值集成**：按 API 契约实现 `/api/ask` 的 numeric route、`/api/runs*` 与 `/api/artifacts*`；答案只引用工具/工件数值；无 LLM 算数；数值不足/工具失败/超时、无真值可读均有测试；LangSmith 仅 dev；数值路径回执与证据/出处链完整；`/api/review` 支持数值对象的人工复核。
+- **研究复验**。N01–N11、V01–V07 先用手算序列验证保持率、持平法和配对规则，再比较冻结模型。全部仅指开发组。七类工件先用合成样例，真实资料按可用性另验。
 - **A7.8 测试与报告**：防泄漏、预测、比较、评分、工件、重算、导出与权限测试通过；数值/工件报告含分母、排除数、失败清单、全部尝试与版本；性能 P50/P95 与资源写入报告并与 P7 冻结预算对照。
 
 **人工验收（强制）**
 - **H7.1 原表映射与数据契约**：领域复核人逐项检查 3 个作者 TXT 的完整列映射、单位/量纲、缺失与事件/删失规则（100%）；每个文件抽查至少 30 个物理行（不足 30 则全查），覆盖首/中/尾及不同条件段，核对原值与规范值；同时核对 run+series 归属、run 级资格/QC 与预测口径。
-- **H7.2 数值任务**：覆盖全部可用 run（至少 3 个，若少于 3 则全部）；每个 run 至少 2 个 as-of 点，覆盖全部基线与主模型、至少 1 个比较和 1 个显式评分；核对可见行同时满足 `t` 与 `available_at` 截止、目标窗口未泄漏、分母/排除数、模型版本、无挑窗/挑 run、无排名或因果话术。
+- **H7.2 数值任务**：覆盖全部可用开发组 run（至少 3 个，若少于 3 则全部）；每个 run 至少 2 个 as-of 点，覆盖全部基线与主模型、至少 1 个比较和 1 个显式评分；核对可见行同时满足 `t` 与 `known_s` 截止、目标窗口未泄漏、分母/排除数、模型版本、无挑窗/挑 run、无排名或因果话术。
 - **H7.3 工件与数字化**：chart/table 至少各 1 个工件核对数值、单位、时间窗、版本、provenance、导出文件与工具输出一致；如涉及数字化，100% 数字化确认后再使用；默认预测/比较图不展示真值，显式评分页才可显示；工件数值复核记录写入报告。
 - **H7.4 通过条件**：阻断问题 0；单位/行/时间映射错误 0；无真值泄漏；工件数值与工具一致 100%；比较/评分分母完整；所有局限写入报告；项目负责人 + 领域复核人签字（至少一人未参与实现）。
 
@@ -322,21 +330,22 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 
 **范围与交付**：M05/M09 与 M03/M04/M07 的数值评测接入；最终七类题集（覆盖六类文献题与 `numeric_constraint`；可在 P5 首期题集基础上补充或重划，总数仍为 30–50）与数值任务（as-of/delay/window/model/baseline）冻结；本地 sealed runner 的数值 evaluator；最终报告与失败清单；全系统部署/运行说明、最终验收报告与验收包、P0–P7 阶段记录；最终演示与答辩证据。
 
-> 首期 P5 的文献 sealed 结果保留为首期记录，不冒充全系统最终结果。P8 以最终候选冻结最终 sealed 版本（覆盖七类问题与数值任务），按协议单次正式运行并见证；P5 结果不得用于最终 sealed 调参。最终报告同时呈现 P5 首期结果与 P8 最终结果。
+> P8 报告合并展示 P5 文献结果、独立新增组结果和旧题回归，分别列分母。新增文献沿用 A5.5 全部门槛，文献回归跌破该门槛也阻断最终交付，新增数值按 A8.3。若无独立新增文献组，仅保留 P5 原声明，禁止将回归包装成新留出。缺必要数值评测时不得勾选 P8。
 
 **自动化验收（全部满足）**
-- **A8.1 最终题集与数值任务**：最终 QA 30–50 题（建议 40）覆盖七类（六类文献题 + `numeric_constraint`），按论文/主题分组隔离（或记录重叠）；合并至少 20% 且不少于 8 题双人独立标注并裁决；数值任务 20–30 个 as-of 点/运行，按 run 分组，最终评分窗口在封存侧冻结；`manifest.json` 记录版本、SHA-256、条数、类别、标注版本、冻结时间/人；sealed 一次性冻结、只读；最终版本与 P5 首期版本的关系（沿用/补充/重划/重跑）写入报告。
-- **A8.2 dev 观测**：汇总并复核 P2 的文献 dev（P5 已汇总）的检索/答案对照与消融（检索阶段、BM25 vs hybrid、rerank on/off、evidence vs LLM），以及 P7 的数值 dev 对照/消融（TSFM vs 基线）；若最终候选改变，重跑相应 dev；LangSmith experiments 可跑出 trace、检索候选/参数、证据 ID、回退、延迟/成本；Ragas 与自定义 evaluator（citation support、abstain、scope、trace/verify、leak_check、numeric）可运行并输出结构化结果；记录 judge 模型/版本/prompt 哈希；只使用 dev 与必要片段。
-- **A8.3 数值指标、防泄漏与比较审计**：按 07 报告 MAE/RMSE/MAPE/sMAPE/pinball/coverage 与 baseline lift，覆盖全部 run/as-of/horizon、n、分母、排除数与失败清单；完整报告主模型与全部基线，不要求主模型必然胜出，但不得只报最优 run；`as-of/delay` 泄漏违规 0；compare 检查清单 100% 通过；目标窗口只在显式评分读取；预测不读未来行；sealed 真值/任务不进入 prompt、索引、缓存或 LangSmith。
-- **A8.4 sealed runner 与单次正式运行**：最终 sealed runner 校验 manifest 与候选导出哈希后读取 sealed；仅 runner 进程可读；正式运行关闭 LangSmith 上传；运行前完成 `leak_check`；输出 `report.json`、`report.md`、`failures.jsonl`、`receipt.json`；报告含每个指标 numerator/denominator/`n`、类别/模式/数据集分解、judge 版本、全部运行尝试与失败清单；不复制 sealed 正文/标注。
-- **A8.5 全系统集成、安全与恢复**：文献问答（引用/PDF/trace/verify）、数值预测/比较/评分（as-of/Artifact/重算/导出）、无据 abstain、低文本 warning、人工复核/恢复、上传与错误路径在 UI/API/CLI 上通过；所有入口走同一 Runtime/工具；非评测账户读取 sealed 被拒；`/pdf/{sha}` 仅按登记 artifact；上传/导出/复核权限正确；备份/恢复、迁移回滚、FTS5/FAISS 重建、checkpoint 丢失、LangSmith 关闭、超时/预算失败场景验证；失败不静默、证据不自动删除；工件 data_hash、回执 payload、引用关系可复核；计数与索引一致。
-- **A8.6 性能、交付一致性与最终报告**：记录关键流程 P50/P95、资源与成本，符合已冻结预算并说明测量条件；最终报告融合首期文献结果与 P8 数值/最终 sealed 结果，含全部指标、分母、类别/模式分解、失败分类、judge 版本、全部尝试、配置/数据/索引/模型/prompt 版本与哈希；固定配置可复现；最终 sealed 报告、候选版本、运行配置、数据快照与交付 commit/tag 一致；P8 后无影响最终候选的改动（若有，须重跑 A8.4）；测试套件/链接检查/文档一致；P0–P7 证据包齐全；最终验收记录与签字页齐全。
+- **A8.1 最终题集与数值任务**：最终 QA 总清单 30–50 题（建议 40，分别列出回归和新增数量，不混算成绩）覆盖七类（六类文献题 + `numeric_constraint`），按论文/主题分组隔离（重叠仅作回归）；合并至少 20% 且不少于 8 题双人独立标注并裁决；数值任务 20–30 个 as-of 点/运行，按 run 分组，最终评分窗口在封存侧冻结；`manifest.json` 记录版本、SHA-256、条数、类别、标注版本、冻结时间/人；sealed 一次性冻结、只读；最终版本与 P5 首期版本的关系（新增独立组或回归）写入报告。
+- **A8.2 dev 观测**：汇总并复核 P2 的文献 dev（P5 已汇总）的检索/答案对照与消融（检索阶段、BM25 vs hybrid、rerank on/off、evidence vs LLM），以及 P7 的数值 dev 对照/消融（TSFM vs 基线）；若最终候选改变，重跑相应 dev；LangSmith experiments 可跑出 trace、候选名次与参数摘要、匿名证据键、回退、延迟/成本；Ragas 与自定义 evaluator（citation support、abstain、scope、trace/verify、leak_check、numeric）可运行并输出结构化结果；记录 judge 模型/版本/prompt 哈希；只使用 dev 与必要片段。
+- **A8.3 数值指标、防泄漏与比较审计**：按 07 报告 MAE/RMSE/MAPE/sMAPE/pinball/coverage 与 baseline lift，覆盖全部正式组 run/as-of/horizon、n、分母、排除数与失败清单；完整报告主模型与全部基线，不要求主模型必然胜出，但不得只报最优 run；`as-of/delay` 泄漏违规 0；compare 检查清单 100% 通过；目标窗口只在显式评分读取；预测不读未来行；sealed 真值与私有任务标识不进入 prompt、索引、缓存或 LangSmith。
+- **A8.4 sealed runner 与单次正式运行**：最终 sealed runner 校验 manifest、候选程序与语料摘要后逐题投递，先封存输出并校验其摘要，再交由 runner 内部独立评分器对照私有标注；仅 runner 进程可读；正式运行关闭 LangSmith 上传；运行前完成 `leak_check`；输出 `report.json`、`report.md`、`failures.jsonl`、`receipt.json`；报告含每个指标 numerator/denominator/`n`、类别/模式/数据集分解、judge 版本、全部运行尝试与失败清单；不复制 sealed 正文/标注。
+- **A8.5 全系统集成、安全与恢复**：文献问答（引用/PDF/trace/verify）、数值预测/比较/评分（as-of/Artifact/重算/导出）、无据 abstain、低文本 warning、人工复核/恢复、上传与错误路径在 UI/API/CLI 上通过；问答共享 Runtime，资源、复核和管理按 M04 独立授权；非评测账户读取 sealed 被拒；`/pdf/{sha}` 仅按登记 artifact；上传/导出/复核权限正确；备份/恢复、迁移回滚、FTS5/FAISS 重建、checkpoint 丢失、LangSmith 关闭、超时/预算失败场景验证；失败不静默、证据不自动删除；工件 data_hash、回执 payload、引用关系可复核；计数与索引一致。
+- **A8.6 性能、交付一致性与最终报告**：记录关键流程 P50/P95、资源与成本，满足硬上限，按第 2.5 节复核性能例外并说明测量条件；最终报告融合首期文献结果与 P8 数值/最终 sealed 结果，含全部指标、分母、类别/模式分解、失败分类、judge 版本、全部尝试、配置/数据/索引/模型/prompt 版本与哈希；固定配置可复现；最终 sealed 报告、候选版本、运行配置、数据快照与交付 commit/tag 一致；P8 后无影响最终候选的改动（若有，须另取独立留出并重新见证 A8.4）；测试套件/链接检查/文档一致；P0–P7 证据包齐全；最终验收记录与签字页齐全。
+- **复现复验**。V08 核对 README 三个入口，分列人机对照、回归和新增独立实验，核查研究结论未越界。
 
 **人工验收（强制）：最终 sealed 见证 + 全系统最终验收会**
 
 - **H8.1 最终 sealed 冻结见证**：独立见证人核对最终 sealed（七类题集与数值任务）的目录/文件哈希与 manifest、访问权限、冻结时间与冻结人、dev/sealed 隔离；确认最终版本与 P5 首期版本的关系已记录，且无 sealed 内容进入运行时可见存储与 LangSmith。
-- **H8.2 单次正式运行见证**：见证人观察并记录最终正式运行编号、候选版本、导出哈希、runner 读取与运行日志；确认只运行一次；基础设施失败重跑须保留原因与全部失败尝试记录，且不得因结果不理想重跑；确认 P5 结果未用于调参。
-- **H8.3 最终报告复核**：项目负责人 + 领域复核人 + 独立见证人审阅最终报告。文献部分抽查口径沿用 H5.3（dev+sealed ≥20% 且 ≥8 条，`no_evidence`/`low_text_ocr` 全查，覆盖类别与模式，judge 分歧裁决）；数值部分覆盖全部可用 run 并至少 2 个 as-of 点，核对 as-of/delay 可见性、预测/比较/评分与工件、分母/排除数、baseline lift、全部尝试与失败清单；核对 P5 首期结果与 P8 最终结果的关系、结论边界与已知限制。
+- **H8.2 单次正式运行见证**：见证人观察并记录最终正式运行编号、候选版本、导出哈希、runner 读取与运行日志；确认只运行一次；基础设施失败须保留全部尝试，仅在未投题时允许见证重启，且不得因结果不理想重跑；确认 P5 结果未用于调参。
+- **H8.3 最终报告复核**：项目负责人 + 领域复核人 + 独立见证人审阅最终报告。文献部分抽查口径沿用 H5.3（dev+sealed ≥20% 且 ≥8 条，`no_evidence`/`low_text_ocr` 全查，覆盖类别与模式，judge 分歧裁决）；数值部分覆盖全部可用开发组 run 并至少 2 个 as-of 点，核对 as-of/delay 可见性、预测/比较/评分与工件、分母/排除数、baseline lift、全部尝试与失败清单；核对 P5 首期结果与 P8 最终结果的关系、结论边界与已知限制。
 - **H8.4 最终验收会组成与材料**：项目负责人 + 领域复核人 + 独立见证人（可沿用 P8 见证人；至少两人，实现者不得作为唯一验收人）；材料包括 P0–P7 阶段验收记录与 checkbox 状态、最终报告、最终 sealed 报告与见证声明、P4 UAT 记录、P7 数值/工件人工验收记录、安全/恢复/性能证据、已知限制和风险清单、交付包/文档索引。
 - **H8.5 现场检查**：关键链路演示（至少：文献问答+引用/PDF/trace/verify、数值 as-of+Artifact、人工复核、abstain/失败语义）；核验交付版本与最终 sealed 候选版本一致；抽查阶段记录与证据可追溯；确认无阻断问题/未闭环条件。
 - **H8.6 通过条件**：P0–P7 全部合法勾选且记录齐全；A8.1–A8.6 通过；[验收与风险](acceptance.md) 条件 1–8 全部满足；无阻断级问题；所有阶段条件已关闭；最终报告与结论边界经领域复核人认可；独立见证人确认 sealed 结果未被调参/重用；最终验收记录签字并登记交付版本。P8 最终验收“有条件通过”不视为完成交付，须待全部条件关闭并复核通过后勾选。
@@ -347,7 +356,7 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 
 | 阶段 | 期 | 覆盖模块 | 对应文档 | 最终验收条件（`docs/acceptance.md` 第 1 节） |
 | --- | --- | --- | --- | --- |
-| P0 | 首期 | M08 底座、S12/S13 | 08、验收、决策 | 6、8（首期范围） |
+| P0 | 首期 | M08 底座、迁移与安全 | 08、验收、决策 | 6、8（首期范围） |
 | P1 | 首期 | M02、M08 | 02、08、sources | 2、6（首期范围） |
 | P2 | 首期 | M10、M02 | 10、02、07 | 3、7（首期范围） |
 | P3 | 首期 | M03、M04、M01（API） | 03、04、01 | 1、7（首期范围） |
@@ -366,7 +375,7 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 1. **动态维护**：本文件是活文档。实际进展变化时，必须同步更新第 3 节 checkbox、阶段验收记录与必要的已知问题；只有已完成全部验收条件且人工门已签字的阶段才能勾选。
 2. **只增不改历史**：已归档的验收记录、签字页与证据索引不删除、不改写；阶段重开时保留旧记录，取消 checkbox 并写明重开原因，重验后新增 `P<N>-r<k>.md` 记录（不得覆盖旧记录）。
 3. **状态来源**：阶段进度只在本文件第 3 节维护；其他指导文档不写进度或完成状态。`AGENTS.md` 要求本文件随进展动态更新。
-4. **设计变更**：架构、数据表、接口、选型或关键参数发生变更时，先更新设计/实现/决策/验收文档，再评估受影响阶段并更新本文件的验收项与门槛。P7 的 run+series、run 级资格/QC、预测口径与表数变更须先同步 05/08/04/06/09、API/OpenAPI 与验收条件 6，再进入 P7 验收；若影响 sealed 候选，按 P5 或 P8 的对应规则重新冻结与运行。
+4. **设计变更**：架构、数据表、接口、选型或关键参数发生变更时，先更新设计/实现/决策/验收文档，再评估受影响阶段并更新本文件的验收项与门槛。P7 的 run+series、run 级资格/QC、预测口径与表数变更须先同步 05/08/04/06/09、API/OpenAPI 与验收条件 6，再进入 P7 验收；若影响 sealed 候选，只能换用新独立留出并重新见证；旧题仅作回归。
 5. **不得跳门**：任何阶段不得以“功能能演示”跳过自动化、人工门、证据或封存隔离要求；P3 的人工流程在 P4 补上门，P0/P3 的非作者代码评审不可省略；P6 首期验收不得代替 P8 全系统最终验收，P7 数值数据契约不得在未冻结前以临时表结构进入验收。
 6. **首期优先**：除非用户明确调整优先级，先完成 P0–P6 首期交付，再进入 P7–P8；提前准备后置设计/数据不得阻塞首期验收，也不得把后置模块缺失当作首期不通过的理由。
 
@@ -412,7 +421,7 @@ P2、P3、P4、P7 各自在阶段开始时，由项目负责人冻结该阶段�
 
 ## 附录 B 阶段门快速核对（非进度状态）
 
-- P0：首期 18 表 schema/迁移/回滚/备份、权限/密钥边界、CI、非作者代码评审。
+- P0：首期 lit-v2 schema/迁移/回滚/备份、权限/密钥边界、CI、非作者代码评审。
 - P1：146 篇与 SHA 基线、解析/证据、低文本与 SI/源表/图、人工数据验收。
 - P2：六类文献 dev 冻结、混合检索/引用/abstain、量化门槛、人工标注与抽查；不含数值题。
 - P3：Runtime/工具 allowlist/预算/检查点/人工中断测试、首期文献 API/CLI 契约与代码评审。

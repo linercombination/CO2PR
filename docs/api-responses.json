@@ -1,0 +1,639 @@
+{
+  "/api/health": {
+    "status": "ok"
+  },
+  "/api/sources": {
+    "items": [
+      {
+        "source_id": "s1",
+        "role": "si",
+        "searchable": false,
+        "association_id": "sa_bd9d59a98d1195295690bbf9f0655f391dfba2d5f0da7a8718a35db5d52181cd"
+      }
+    ],
+    "next_cursor": null
+  },
+  "/api/source/{source_id}": {
+    "id": "s1",
+    "version": 1,
+    "fields": {
+      "association_id": "sa_6b360669bf99e1b86aa70bf1239efac5284571d2f2deac181eb0ef3ada80f1b4",
+      "parse_id": "p_0628bd301016fb51243b358ff19d92f0d08092f08151dca21841a37a55af4998",
+      "searchable": true,
+      "reason": "",
+      "next_action": "ask"
+    }
+  },
+  "/api/runs": {
+    "items": [
+      {
+        "run_id": "r1"
+      }
+    ],
+    "next_cursor": null
+  },
+  "/api/runs/{run_id}": {
+    "id": "r1",
+    "version": 1,
+    "fields": {
+      "series": [
+        {
+          "run_id": "r1",
+          "series_id": "fe1",
+          "signal": "FE_CO",
+          "unit": "fraction"
+        }
+      ],
+      "mapping": "unreviewed"
+    }
+  },
+  "/api/runs/{run_id}/series/{series_id}/observations": {
+    "items": [
+      {
+        "kind": "observed",
+        "signal": "FE_CO",
+        "time_s": 0,
+        "unit": "fraction",
+        "value": "0.210",
+        "series_id": "fe1",
+        "run_id": "r1",
+        "known_s": 0
+      },
+      {
+        "kind": "observed",
+        "signal": "FE_CO",
+        "time_s": 600,
+        "unit": "fraction",
+        "value": "0.200",
+        "series_id": "fe1",
+        "run_id": "r1",
+        "known_s": 600
+      },
+      {
+        "kind": "observed",
+        "signal": "FE_CO",
+        "time_s": 1200,
+        "unit": "fraction",
+        "value": "0.190",
+        "series_id": "fe1",
+        "run_id": "r1",
+        "known_s": 1200
+      }
+    ],
+    "next_cursor": null
+  },
+  "/api/ask": {
+    "session_id": "q1",
+    "execution_state": "succeeded",
+    "answer_status": "partial",
+    "review_state": "unreviewed",
+    "question": "请列出两篇各自的电流密度和时长，是否在 200 mA/cm² 下超过 100 h？",
+    "effective_scope": {
+      "snapshot_id": "snap1",
+      "association_ids": [
+        "sa_6b360669bf99e1b86aa70bf1239efac5284571d2f2deac181eb0ef3ada80f1b4"
+      ],
+      "source_ids": [
+        "s1"
+      ],
+      "excluded": [
+        "s2: no published association"
+      ]
+    },
+    "mode": "evidence",
+    "answer": "At 200 mA/cm2 the run lasted 10 h.",
+    "claims": [
+      {
+        "claim_id": "c1",
+        "text": "At 200 mA/cm2 the run lasted 10 h.",
+        "citation_ids": [
+          "cit1"
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "citation_id": "cit1",
+        "evidence_id": "ev_67f3a7f28a8ed6650865adf6b3016885ab139e1dd0f71de79e9a3d5438782ba6",
+        "association_id": "sa_6b360669bf99e1b86aa70bf1239efac5284571d2f2deac181eb0ef3ada80f1b4",
+        "parse_id": "p_0628bd301016fb51243b358ff19d92f0d08092f08151dca21841a37a55af4998",
+        "sha256": "304100cd4db5f85f0804e00866a37143a7ca214d5b4c09d99fef829cb8b0a344",
+        "locator": {
+          "type": "unit",
+          "page": 1,
+          "unit_id": "u1",
+          "start": 0,
+          "end": 34,
+          "table": null,
+          "row": null,
+          "column": null,
+          "region": null,
+          "figure": null
+        },
+        "quote": "At 200 mA/cm2 the run lasted 10 h.",
+        "group_id": "g1",
+        "relation": "support",
+        "source_id": "s1",
+        "title": "Synthetic MEA example",
+        "role": "main",
+        "quote_sha256": "1ad24cab6e62e4d4232b340dbb563257dbd97e3060bf0ac07b36afc7654e7eaa"
+      }
+    ],
+    "retrieval": {
+      "candidate_count": 1,
+      "windows": 1,
+      "covered": [
+        "s1"
+      ],
+      "missing": [
+        "s2"
+      ]
+    },
+    "artifacts": [],
+    "receipt_id": "rc1",
+    "warnings": [
+      "s2 unavailable"
+    ],
+    "requested_mode": "evidence",
+    "requested_model": null,
+    "effective_model": null,
+    "external_calls": 0,
+    "degradation": [],
+    "reports": [],
+    "review_history": [],
+    "pending": null,
+    "numeric": null,
+    "provenance": {
+      "snapshot_id": "snap1",
+      "receipt_ids": [
+        "rc1"
+      ],
+      "content_hash": "e22b854ecdaeefe8d50250f8549b519270850a5b4de8d6b4e03b2a3333363ded"
+    }
+  },
+  "/api/sessions": {
+    "items": [
+      {
+        "session_id": "q1",
+        "execution_state": "succeeded"
+      }
+    ],
+    "next_cursor": null
+  },
+  "/api/session/{session_id}": {
+    "session_id": "q1",
+    "execution_state": "succeeded",
+    "answer_status": "partial",
+    "review_state": "unreviewed",
+    "question": "请列出两篇各自的电流密度和时长，是否在 200 mA/cm² 下超过 100 h？",
+    "effective_scope": {
+      "snapshot_id": "snap1",
+      "association_ids": [
+        "sa_6b360669bf99e1b86aa70bf1239efac5284571d2f2deac181eb0ef3ada80f1b4"
+      ],
+      "source_ids": [
+        "s1"
+      ],
+      "excluded": [
+        "s2: no published association"
+      ]
+    },
+    "mode": "evidence",
+    "answer": "At 200 mA/cm2 the run lasted 10 h.",
+    "claims": [
+      {
+        "claim_id": "c1",
+        "text": "At 200 mA/cm2 the run lasted 10 h.",
+        "citation_ids": [
+          "cit1"
+        ]
+      }
+    ],
+    "citations": [
+      {
+        "citation_id": "cit1",
+        "evidence_id": "ev_67f3a7f28a8ed6650865adf6b3016885ab139e1dd0f71de79e9a3d5438782ba6",
+        "association_id": "sa_6b360669bf99e1b86aa70bf1239efac5284571d2f2deac181eb0ef3ada80f1b4",
+        "parse_id": "p_0628bd301016fb51243b358ff19d92f0d08092f08151dca21841a37a55af4998",
+        "sha256": "304100cd4db5f85f0804e00866a37143a7ca214d5b4c09d99fef829cb8b0a344",
+        "locator": {
+          "type": "unit",
+          "page": 1,
+          "unit_id": "u1",
+          "start": 0,
+          "end": 34,
+          "table": null,
+          "row": null,
+          "column": null,
+          "region": null,
+          "figure": null
+        },
+        "quote": "At 200 mA/cm2 the run lasted 10 h.",
+        "group_id": "g1",
+        "relation": "support",
+        "source_id": "s1",
+        "title": "Synthetic MEA example",
+        "role": "main",
+        "quote_sha256": "1ad24cab6e62e4d4232b340dbb563257dbd97e3060bf0ac07b36afc7654e7eaa"
+      }
+    ],
+    "retrieval": {
+      "candidate_count": 1,
+      "windows": 1,
+      "covered": [
+        "s1"
+      ],
+      "missing": [
+        "s2"
+      ]
+    },
+    "artifacts": [],
+    "receipt_id": "rc1",
+    "warnings": [
+      "s2 unavailable"
+    ],
+    "requested_mode": "evidence",
+    "requested_model": null,
+    "effective_model": null,
+    "external_calls": 0,
+    "degradation": [],
+    "reports": [
+      {
+        "receipt_id": "rc2",
+        "dimensions": {
+          "identity": "pass",
+          "locator": "pass",
+          "lineage": "pass",
+          "integrity": "pass",
+          "support": "warn"
+        },
+        "reasons": {
+          "support": "s2 unavailable"
+        },
+        "review_state": "unreviewed",
+        "interpretation_verified": false,
+        "target": {
+          "target_type": "session",
+          "target_ref": "q1",
+          "expected_version": 1,
+          "data_hash": null
+        }
+      }
+    ],
+    "review_history": [],
+    "pending": null,
+    "numeric": null,
+    "provenance": {
+      "snapshot_id": "snap1",
+      "receipt_ids": [
+        "rc1",
+        "rc2"
+      ],
+      "content_hash": "e0ecfbc0558c3d0552a33995ab4a1cc8248e53d0d5e04f20f1698167f2cb1ebd"
+    }
+  },
+  "/api/trace/{session_id}": {
+    "session_id": "q1",
+    "snapshot_id": "snap1",
+    "anchors": [
+      {
+        "citation_id": "cit1",
+        "evidence_id": "ev_67f3a7f28a8ed6650865adf6b3016885ab139e1dd0f71de79e9a3d5438782ba6",
+        "association_id": "sa_6b360669bf99e1b86aa70bf1239efac5284571d2f2deac181eb0ef3ada80f1b4",
+        "parse_id": "p_0628bd301016fb51243b358ff19d92f0d08092f08151dca21841a37a55af4998",
+        "sha256": "304100cd4db5f85f0804e00866a37143a7ca214d5b4c09d99fef829cb8b0a344",
+        "locator": {
+          "type": "unit",
+          "page": 1,
+          "unit_id": "u1",
+          "start": 0,
+          "end": 34,
+          "table": null,
+          "row": null,
+          "column": null,
+          "region": null,
+          "figure": null
+        },
+        "quote": "At 200 mA/cm2 the run lasted 10 h.",
+        "group_id": "g1",
+        "relation": "support",
+        "source_id": "s1",
+        "title": "Synthetic MEA example",
+        "role": "main",
+        "quote_sha256": "1ad24cab6e62e4d4232b340dbb563257dbd97e3060bf0ac07b36afc7654e7eaa"
+      }
+    ],
+    "receipt_ids": [
+      "rc1",
+      "rc2"
+    ],
+    "reports": [
+      {
+        "receipt_id": "rc2",
+        "dimensions": {
+          "identity": "pass",
+          "locator": "pass",
+          "lineage": "pass",
+          "integrity": "pass",
+          "support": "warn"
+        },
+        "reasons": {
+          "support": "s2 unavailable"
+        },
+        "review_state": "unreviewed",
+        "interpretation_verified": false,
+        "target": {
+          "target_type": "session",
+          "target_ref": "q1",
+          "expected_version": 1,
+          "data_hash": null
+        }
+      }
+    ],
+    "review_history": []
+  },
+  "/api/verify": {
+    "receipt_id": "rc2",
+    "dimensions": {
+      "identity": "pass",
+      "locator": "pass",
+      "lineage": "pass",
+      "integrity": "pass",
+      "support": "warn"
+    },
+    "reasons": {
+      "support": "s2 unavailable"
+    },
+    "review_state": "unreviewed",
+    "interpretation_verified": false,
+    "target": {
+      "target_type": "session",
+      "target_ref": "q1",
+      "expected_version": 1,
+      "data_hash": null
+    }
+  },
+  "/api/uploads": {
+    "job_id": "j1",
+    "source_id": "s1",
+    "association_id": "sa_bd9d59a98d1195295690bbf9f0655f391dfba2d5f0da7a8718a35db5d52181cd",
+    "state": "pending_review",
+    "searchable": false,
+    "reason": "awaiting approval",
+    "next_action": "review"
+  },
+  "/api/jobs/{job_id}": {
+    "job_id": "j1",
+    "source_id": "s1",
+    "association_id": "sa_bd9d59a98d1195295690bbf9f0655f391dfba2d5f0da7a8718a35db5d52181cd",
+    "state": "pending_review",
+    "searchable": false,
+    "reason": "awaiting approval",
+    "next_action": "review"
+  },
+  "/api/artifacts": {
+    "items": [
+      {
+        "artifact_id": "art1",
+        "revision": 1,
+        "data_hash": "ad6cc78c91e98c4862ebafb5b3c03625f0f46069e5695682905917f5bb61d8e7"
+      }
+    ],
+    "next_cursor": null
+  },
+  "/api/artifacts/{artifact_id}": {
+    "artifact_id": "art1",
+    "revision": 1,
+    "data_hash": "ad6cc78c91e98c4862ebafb5b3c03625f0f46069e5695682905917f5bb61d8e7",
+    "type": "chart",
+    "data": [
+      {
+        "kind": "observed",
+        "signal": "FE_CO",
+        "time_s": 0,
+        "unit": "fraction",
+        "value": "0.210"
+      },
+      {
+        "kind": "observed",
+        "signal": "FE_CO",
+        "time_s": 600,
+        "unit": "fraction",
+        "value": "0.200"
+      },
+      {
+        "kind": "observed",
+        "signal": "FE_CO",
+        "time_s": 1200,
+        "unit": "fraction",
+        "value": "0.190"
+      },
+      {
+        "kind": "forecast",
+        "signal": "FE_CO",
+        "time_s": 1800,
+        "unit": "fraction",
+        "value": "0.190"
+      }
+    ],
+    "spec": {
+      "x": "time_s",
+      "y": "value",
+      "group": "kind",
+      "unit": "fraction",
+      "model": "persistence",
+      "as_of_s": 1200
+    },
+    "provenance": {
+      "input_hash": "2984c21b7f49b90735c688374cce05fa8694d705039405e16714a6a235ac2aec",
+      "task_hash": "20f3684f6d8260f55026a9c2de1587bf80e0c8f173d5b0b4b007c22651f9123a",
+      "data_hash": "ad6cc78c91e98c4862ebafb5b3c03625f0f46069e5695682905917f5bb61d8e7",
+      "spec_hash": "bd982e7f2e03540b25784670efc3c17b316a936fdff8c755a968f387f9fbe3a0",
+      "calculation_receipt": "forecast1",
+      "artifact_receipt": "render1",
+      "forecast": {
+        "session_id": "q2",
+        "target_s": 1800,
+        "task_version": "point-v1",
+        "as_of_s": 1200,
+        "delay_s": 0,
+        "series": [
+          {
+            "run_id": "r1",
+            "series_id": "fe1"
+          }
+        ],
+        "horizon_s": 600
+      }
+    }
+  },
+  "/api/artifacts/{artifact_id}/recompute": {
+    "artifact_id": "art1",
+    "revision": 2,
+    "data_hash": "454021b3d00c8da2187c1031fef57547df8af1fd66849bde3beb9a0130d9ac55"
+  },
+  "/api/review": {
+    "review_id": "review1",
+    "reviewer": "human1",
+    "receipt_id": "rc3",
+    "verdict": "human_verified",
+    "operation": "resolve",
+    "reason": "已对照原页及条件段",
+    "target": {
+      "target_type": "claim",
+      "target_ref": "c1",
+      "expected_version": 1
+    }
+  },
+  "forecast_session": {
+    "session_id": "q2",
+    "execution_state": "succeeded",
+    "answer_status": "answered",
+    "review_state": "unreviewed",
+    "question": "预测下一点",
+    "effective_scope": {
+      "snapshot_id": "run-snap1",
+      "source_ids": [],
+      "association_ids": [],
+      "excluded": []
+    },
+    "mode": "numeric",
+    "answer": "见 art1 第 1 版。",
+    "claims": [],
+    "citations": [],
+    "retrieval": {},
+    "artifacts": [
+      {
+        "artifact_id": "art1",
+        "revision": 1,
+        "data_hash": "ad6cc78c91e98c4862ebafb5b3c03625f0f46069e5695682905917f5bb61d8e7"
+      }
+    ],
+    "receipt_id": "forecast1",
+    "warnings": [],
+    "requested_mode": "numeric",
+    "requested_model": "persistence",
+    "effective_model": "persistence",
+    "external_calls": 0,
+    "degradation": [],
+    "reports": [],
+    "review_history": [],
+    "pending": null,
+    "numeric": {
+      "series": [
+        {
+          "run_id": "r1",
+          "series_id": "fe1"
+        }
+      ],
+      "as_of_s": 1200,
+      "delay_s": 0,
+      "task_version": "point-v1",
+      "action": "forecast",
+      "horizon_s": 600,
+      "model": "persistence"
+    },
+    "provenance": {
+      "snapshot_id": "run-snap1",
+      "receipt_ids": [
+        "forecast1",
+        "render1"
+      ],
+      "content_hash": "d55136b43659093d0faa3e53029e1aa735d5a29923db593e4106b2605356533f"
+    }
+  },
+  "score_session": {
+    "session_id": "q3",
+    "execution_state": "succeeded",
+    "answer_status": "answered",
+    "review_state": "unreviewed",
+    "question": "评估预测",
+    "effective_scope": {
+      "snapshot_id": "run-snap1",
+      "source_ids": [],
+      "association_ids": [],
+      "excluded": []
+    },
+    "mode": "numeric",
+    "answer": "见 score1 第 1 版。",
+    "claims": [],
+    "citations": [],
+    "retrieval": {},
+    "artifacts": [
+      {
+        "artifact_id": "score1",
+        "revision": 1,
+        "data_hash": "be698f22fa08daa9aeb0bf219b2c25c866d9730dfd56407e7d07503930f80887"
+      }
+    ],
+    "receipt_id": "scoring1",
+    "warnings": [],
+    "requested_mode": "numeric",
+    "requested_model": null,
+    "effective_model": null,
+    "external_calls": 0,
+    "degradation": [],
+    "reports": [],
+    "review_history": [],
+    "pending": null,
+    "numeric": {
+      "action": "score",
+      "artifact_id": "art1",
+      "revision": 1,
+      "data_hash": "ad6cc78c91e98c4862ebafb5b3c03625f0f46069e5695682905917f5bb61d8e7",
+      "protocol_id": "point-v1",
+      "metrics": [
+        "MAE",
+        "RMSE"
+      ]
+    },
+    "provenance": {
+      "snapshot_id": "run-snap1",
+      "receipt_ids": [
+        "scoring1",
+        "render2"
+      ],
+      "content_hash": "e2889640afde73027812da11ddaf9fd5379221885e50e4acbbc6e8d3ce837d97"
+    }
+  },
+  "score_table": {
+    "artifact_id": "score1",
+    "revision": 1,
+    "data_hash": "be698f22fa08daa9aeb0bf219b2c25c866d9730dfd56407e7d07503930f80887",
+    "type": "table",
+    "data": [
+      {
+        "series_id": "fe1",
+        "run_id": "r1",
+        "target_s": 1800,
+        "actual": "0.180",
+        "forecast": "0.190",
+        "MAE": "0.010",
+        "RMSE": "0.010",
+        "n": 1,
+        "unit": "fraction"
+      }
+    ],
+    "spec": {
+      "columns": [
+        "series_id",
+        "run_id",
+        "target_s",
+        "actual",
+        "forecast",
+        "MAE",
+        "RMSE",
+        "n",
+        "unit"
+      ]
+    },
+    "provenance": {
+      "input_hash": "94f730378fb7cea1d1b24d869f7ffa1fe322480b51fb0930f739b277b48f50bf",
+      "task_hash": "f1788bc2a0db51e4c310eeb8661d310ab624175019c9cb68cd5d96cf3ff1ca56",
+      "data_hash": "be698f22fa08daa9aeb0bf219b2c25c866d9730dfd56407e7d07503930f80887",
+      "spec_hash": "ecba1f4a2e2e4baaaee642384401c76487bf5b981e8d6eff1421a03b113f3189",
+      "calculation_receipt": "scoring1",
+      "artifact_receipt": "render2"
+    }
+  }
+}
